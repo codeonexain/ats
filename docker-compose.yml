@@ -9,10 +9,30 @@ services:
       - "8081:80"
     expose:
       - "80"
+    depends_on:
+      - backend
     networks:
       - proxy
+      - internal
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: ats-backend
+    restart: unless-stopped
+    environment:
+      - SESSION_SECRET=${SESSION_SECRET:-dev-secret-change-me}
+    volumes:
+      - ats_data:/data
+    networks:
+      - internal
 
 networks:
   proxy:
     external: true
+  internal:
+
+volumes:
+  ats_data:
 

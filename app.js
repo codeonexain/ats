@@ -1,8 +1,9 @@
 "use strict";
 
-const STORAGE_KEY = "ats_applications_v1";
-const AUTH_KEY = "ats_auth_v1";
-const SESSION_KEY = "ats_session_v1";
+// Auth now lives server-side (see backend/src/server.js). The frontend just
+// calls these endpoints and relies on the httpOnly session cookie the
+// backend sets on login/register; no more localStorage-based auth.
+const API_BASE = "/api";
 
 const appRoot = document.getElementById("appRoot");
 const authGate = document.getElementById("authGate");
@@ -51,51 +52,69 @@ const importFile = document.getElementById("importFile");
 const clearDataBtn = document.getElementById("clearDataBtn");
 const sampleBtn = document.getElementById("sampleBtn");
 
-let applications = readApplications();
+let applications = [];
 let authMode = "signin";
 
 boot();
 
-function boot() {
-  const auth = readAuth();
-  const session = readSession();
-
+async function boot() {
   document.body.classList.add("auth-locked");
   appRoot.classList.add("is-hidden");
   authGate.classList.remove("is-hidden");
 
-  setupAuthMode(!auth);
+  const session = await fetchSession();
 
-  if (auth && session && session.email === auth.email) {
+  if (session.email) {
     unlockApp();
     initApp();
     return;
   }
+
+  setupAuthMode(!session.accountExists);
 
   authForm.addEventListener("submit", handleAuthSubmit);
   createAccountBtn.addEventListener("click", handleCreateAccountClick);
   resetLoginBtn.addEventListener("click", handleResetLogin);
 }
 
+async function fetchSession() {
+  try {
+    const response = await fetch(`${API_BASE}/auth/session`, { credentials: "same-origin" });
+    if (!response.ok) return { email: null, accountExists: false };
+    return await response.json();
+  } catch {
+    return { email: null, accountExists: false };
+  }
+}
+
 let appInitialized = false;
 
-function initApp() {
+async function initApp() {
   if (appInitialized) return;
   appInitialized = true;
 
-  form.addEventListener("submit", (event) => {
+  form.addEventListener("submit", async (event) => {
     event.preventDefault();
 
     const payload = normalizePayload(new FormData(form));
+    const isUpdate = applications.some((item) => item.id === payload.id);
 
-    const existingIndex = applications.findIndex((item) => item.id === payload.id);
-    if (existingIndex >= 0) {
-      applications[existingIndex] = payload;
-    } else {
-      applications.push(payload);
+    try {
+      const saved = isUpdate
+        ? await updateApplication(payload.id, payload)
+        : await createApplication(payload);
+
+      const existingIndex = applications.findIndex((item) => item.id === saved.id);
+      if (existingIndex >= 0) {
+        applications[existingIndex] = saved;
+      } else {
+        applications.push(saved);
+      }
+    } catch (error) {
+      window.alert(`Could not save application: ${error.message}`);
+      return;
     }
 
-    writeApplications();
     renderAll();
     resetForm();
   });
@@ -103,7 +122,7 @@ function initApp() {
   statusInput.addEventListener("change", toggleRejectionFields);
   resetBtn.addEventListener("click", resetForm);
 
-  applicationsTable.addEventListener("click", (event) => {
+  applicationsTable.addEventListener("click", async (event) => {
     const target = event.target;
     if (!(target instanceof HTMLButtonElement)) return;
 
@@ -118,8 +137,14 @@ function initApp() {
       const ok = window.confirm(`Delete application for ${app.company} - ${app.position}?`);
       if (!ok) return;
 
+      try {
+        await deleteApplication(id);
+      } catch (error) {
+        window.alert(`Could not delete application: ${error.message}`);
+        return;
+      }
+
       applications = applications.filter((item) => item.id !== id);
-      writeApplications();
       renderAll();
       return;
     }
@@ -147,12 +172,17 @@ function initApp() {
     input.addEventListener("change", renderTable);
   });
 
-  clearDataBtn.addEventListener("click", () => {
+  clearDataBtn.addEventListener("click", async () => {
     const ok = window.confirm("Clear all stored ATS data? This cannot be undone.");
     if (!ok) return;
 
-    applications = [];
-    writeApplications();
+    try {
+      await Promise.all(applications.map((item) => deleteApplication(item.id)));
+    } catch (error) {
+      window.alert(`Could not clear all data: ${error.message}`);
+    }
+
+    applications = await fetchApplications();
     resetForm();
     renderAll();
   });
@@ -172,7 +202,7 @@ function initApp() {
     if (!file) return;
 
     const reader = new FileReader();
-    reader.onload = () => {
+    reader.onload = async () => {
       importFile.value = "";
 
       let parsed;
@@ -191,8 +221,14 @@ function initApp() {
       const incoming = parsed.map(normalizeImportedEntry);
 
       if (!applications.length) {
-        applications = incoming;
-        writeApplications();
+        try {
+          await Promise.all(incoming.map((item) => createApplication(item)));
+        } catch (error) {
+          window.alert(`Import failed: ${error.message}`);
+          return;
+        }
+
+        applications = await fetchApplications();
         renderAll();
         resetForm();
         window.alert(`Imported ${incoming.length} application(s).`);
@@ -207,8 +243,21 @@ function initApp() {
       if (!ok) return;
 
       const result = mergeApplications(applications, incoming);
-      applications = result.merged;
-      writeApplications();
+
+      try {
+        await Promise.all(
+          result.changes.map((change) =>
+            change.type === "add"
+              ? createApplication(change.item)
+              : updateApplication(change.item.id, change.item)
+          )
+        );
+      } catch (error) {
+        window.alert(`Import failed: ${error.message}`);
+        return;
+      }
+
+      applications = await fetchApplications();
       renderAll();
       resetForm();
       window.alert(`Import complete: ${result.added} added, ${result.updated} updated, ${result.skipped} unchanged.`);
@@ -216,13 +265,13 @@ function initApp() {
     reader.readAsText(file);
   });
 
-  sampleBtn.addEventListener("click", () => {
+  sampleBtn.addEventListener("click", async () => {
     if (applications.length) {
       const ok = window.confirm("Sample data will replace existing data. Continue?");
       if (!ok) return;
     }
 
-    applications = [
+    const sampleData = [
       {
         id: uid(),
         company: "Hey Holy",
@@ -270,36 +319,34 @@ function initApp() {
       },
     ];
 
-    writeApplications();
+    try {
+      if (applications.length) {
+        await Promise.all(applications.map((item) => deleteApplication(item.id)));
+      }
+      await Promise.all(sampleData.map((item) => createApplication(item)));
+    } catch (error) {
+      window.alert(`Could not load sample data: ${error.message}`);
+      return;
+    }
+
+    applications = await fetchApplications();
     renderAll();
     resetForm();
   });
 
-  logoutBtn.addEventListener("click", () => {
-    sessionStorage.removeItem(SESSION_KEY);
+  logoutBtn.addEventListener("click", async () => {
+    try {
+      await fetch(`${API_BASE}/auth/logout`, { method: "POST", credentials: "same-origin" });
+    } catch {
+      // Ignore network errors here — reloading still sends the user back
+      // to the auth gate, and fetchSession() will re-check the real state.
+    }
     window.location.reload();
   });
 
+  applications = await fetchApplications();
   resetForm();
   renderAll();
-}
-
-function readAuth() {
-  try {
-    const raw = localStorage.getItem(AUTH_KEY);
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
-}
-
-function readSession() {
-  try {
-    const raw = sessionStorage.getItem(SESSION_KEY);
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
 }
 
 function setupAuthMode(isFirstSetup) {
@@ -325,14 +372,16 @@ function setupAuthMode(isFirstSetup) {
 }
 
 function handleResetLogin() {
-  const ok = window.confirm("Reset login for this browser? You will create a new email and password.");
+  // NOTE: the backend only supports one registered account and has no
+  // "delete account" endpoint yet, so this can't actually reset server-side
+  // state. It just clears the form and flips the UI back to sign-in mode.
+  // Wire this up once a real account-reset endpoint exists.
+  const ok = window.confirm("Reset the sign-in form? This does not delete the account on the server.");
   if (!ok) return;
 
-  localStorage.removeItem(AUTH_KEY);
-  sessionStorage.removeItem(SESSION_KEY);
   authForm.reset();
   clearAuthError();
-  setupAuthMode(true);
+  setupAuthMode(false);
 }
 
 function showAuthError(message) {
@@ -397,64 +446,60 @@ async function createAccount(email, password, confirmPassword) {
     return;
   }
 
-  const passwordHash = await hashPassword(password);
-  localStorage.setItem(AUTH_KEY, JSON.stringify({ email, passwordHash }));
-  sessionStorage.setItem(SESSION_KEY, JSON.stringify({ email, loginAt: new Date().toISOString() }));
+  let response;
+  try {
+    response = await fetch(`${API_BASE}/auth/register`, {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password }),
+    });
+  } catch {
+    showAuthError("Could not reach the server. Please try again.");
+    return;
+  }
+
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    showAuthError(data.error || "Could not create account.");
+    return;
+  }
+
   unlockApp();
   initApp();
 }
 
+// This is the one fully wired endpoint (see backend/src/server.js
+// POST /api/auth/login). The backend hashes+compares the password and, on
+// success, sets an httpOnly session cookie — the frontend never sees or
+// stores a password hash anymore.
 async function signIn(email, password) {
   if (!email || !password) {
     showAuthError("Email and password are required.");
     return;
   }
 
-  if (password.length < 6) {
-    showAuthError("Password must be at least 6 characters.");
+  let response;
+  try {
+    response = await fetch(`${API_BASE}/auth/login`, {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password }),
+    });
+  } catch {
+    showAuthError("Could not reach the server. Please try again.");
     return;
   }
 
-  const existingAuth = readAuth();
-  if (!existingAuth) {
-    setupAuthMode(true);
-    showAuthError("No account found yet. Create an account first.");
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    showAuthError(data.error || "Invalid email or password.");
     return;
   }
 
-  const passwordHash = await hashPassword(password);
-  if (email !== existingAuth.email || passwordHash !== existingAuth.passwordHash) {
-    showAuthError("Invalid email or password.");
-    return;
-  }
-
-  sessionStorage.setItem(SESSION_KEY, JSON.stringify({ email, loginAt: new Date().toISOString() }));
   unlockApp();
   initApp();
-}
-
-async function hashPassword(input) {
-  if (!(window.crypto && window.crypto.subtle && window.TextEncoder)) {
-    return simpleHash(input);
-  }
-
-  const data = new TextEncoder().encode(input);
-  try {
-    const hashBuffer = await crypto.subtle.digest("SHA-256", data);
-    const bytes = Array.from(new Uint8Array(hashBuffer));
-    return bytes.map((b) => b.toString(16).padStart(2, "0")).join("");
-  } catch {
-    return simpleHash(input);
-  }
-}
-
-function simpleHash(input) {
-  let hash = 0;
-  for (let i = 0; i < input.length; i += 1) {
-    hash = (hash << 5) - hash + input.charCodeAt(i);
-    hash |= 0;
-  }
-  return `fallback_${Math.abs(hash)}`;
 }
 
 function unlockApp() {
@@ -463,17 +508,55 @@ function unlockApp() {
   document.body.classList.remove("auth-locked");
 }
 
-function readApplications() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : [];
-  } catch {
-    return [];
+// Applications now live in the backend (SQLite via /api/applications) —
+// see backend/src/server.js. Same fetch() + session-cookie pattern as the
+// auth calls above; errors are surfaced to the caller so button handlers
+// can alert() and skip the local mutation on failure.
+async function fetchApplications() {
+  const response = await fetch(`${API_BASE}/applications`, { credentials: "same-origin" });
+  if (!response.ok) {
+    throw new Error("Could not load applications from the server.");
   }
+  return response.json();
 }
 
-function writeApplications() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(applications));
+async function createApplication(payload) {
+  const response = await fetch(`${API_BASE}/applications`, {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw new Error(data.error || "Could not create application.");
+  }
+  return response.json();
+}
+
+async function updateApplication(id, payload) {
+  const response = await fetch(`${API_BASE}/applications/${encodeURIComponent(id)}`, {
+    method: "PUT",
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw new Error(data.error || "Could not update application.");
+  }
+  return response.json();
+}
+
+async function deleteApplication(id) {
+  const response = await fetch(`${API_BASE}/applications/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+    credentials: "same-origin",
+  });
+  if (!response.ok && response.status !== 404) {
+    const data = await response.json().catch(() => ({}));
+    throw new Error(data.error || "Could not delete application.");
+  }
 }
 
 function uid() {
@@ -543,6 +626,7 @@ function mergeApplications(existing, incoming) {
   let added = 0;
   let updated = 0;
   let skipped = 0;
+  const changes = [];
 
   incoming.forEach((entry) => {
     const index = indexById.has(entry.id)
@@ -554,19 +638,22 @@ function mergeApplications(existing, incoming) {
       indexById.set(entry.id, merged.length - 1);
       indexByKey.set(dedupeKey(entry), merged.length - 1);
       added += 1;
+      changes.push({ type: "add", item: entry });
       return;
     }
 
     const current = merged[index];
     if (new Date(entry.updatedAt || 0) > new Date(current.updatedAt || 0)) {
-      merged[index] = { ...entry, id: current.id };
+      const mergedItem = { ...entry, id: current.id };
+      merged[index] = mergedItem;
       updated += 1;
+      changes.push({ type: "update", item: mergedItem });
     } else {
       skipped += 1;
     }
   });
 
-  return { merged, added, updated, skipped };
+  return { merged, added, updated, skipped, changes };
 }
 
 function toggleRejectionFields() {
