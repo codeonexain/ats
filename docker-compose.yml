@@ -1,0 +1,16 @@
+services:
+  ats:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ats
+    restart: unless-stopped
+    expose:
+      - "80"
+    networks:
+      - proxy
+
+networks:
+  proxy:
+    external: true
+
