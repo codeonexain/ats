@@ -5,6 +5,8 @@ services:
       dockerfile: Dockerfile
     container_name: ats
     restart: unless-stopped
+    ports:
+      - "8081:80"
     expose:
       - "80"
     networks:
