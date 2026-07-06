@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kamran Basheer – CV</title>
+  <style>
+    /* ── Reset ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    /* ── Page / Print ── */
+    @page {
+      size: A4;
+      margin: 15mm 15mm 15mm 15mm;
+    }
+
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      font-size: 10pt;
+      line-height: 1.55;
+      color: #1a1a1a;
+      background: #fff;
+      max-width: 180mm;
+      margin: 0 auto;
+      padding: 20px 0;
+    }
+
+
+
+    /* ── Header ── */
+    .header { margin-bottom: 14px; border-bottom: 2.5px solid #1a1a1a; padding-bottom: 10px; }
+    .header__name { font-size: 22pt; font-weight: 700; letter-spacing: -0.5px; margin-bottom: 6px; }
+    .header__contacts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 20px;
+      font-size: 9pt;
+      color: #333;
+    }
+    .header__contacts span { display: flex; align-items: center; gap: 5px; }
+
+    /* ── Section ── */
+    .section { margin-bottom: 14px; }
+    .section__title {
+      font-size: 10pt;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      border-bottom: 1.5px solid #1a1a1a;
+      padding-bottom: 3px;
+      margin-bottom: 8px;
+      page-break-after: avoid;
+    }
+
+    /* ── Two-column layout (date | content) ── */
+    .entry { display: grid; grid-template-columns: 110px 1fr; gap: 0 14px; margin-bottom: 10px; page-break-inside: avoid; }
+    .entry:last-child { margin-bottom: 0; }
+    .entry__date { font-size: 8.5pt; color: #444; padding-top: 1px; line-height: 1.45; }
+    .entry__content {}
+    .entry__role { font-weight: 700; font-size: 10pt; }
+    .entry__company { font-size: 9pt; font-style: italic; color: #222; margin-bottom: 4px; }
+    .entry__location { font-size: 8.5pt; color: #555; }
+
+    /* ── Bullets ── */
+    ul.bullets { padding-left: 14px; margin-top: 4px; }
+    ul.bullets li {
+      margin-bottom: 2px;
+      font-size: 9pt;
+      line-height: 1.45;
+    }
+
+    /* ── Skills table ── */
+    .skills-table { width: 100%; border-collapse: collapse; }
+    .skills-table td {
+      vertical-align: top;
+      padding: 2px 6px 2px 0;
+      font-size: 9pt;
+      line-height: 1.45;
+    }
+    .skills-table td:first-child {
+      font-weight: 700;
+      white-space: nowrap;
+      width: 170px;
+      padding-right: 10px;
+      color: #111;
+    }
+
+    /* ── Languages ── */
+    .lang-row { display: flex; gap: 40px; }
+    .lang-item { font-size: 9.5pt; }
+    .lang-item strong { display: block; }
+
+    /* ── Certs ── */
+    .cert-list { columns: 2; column-gap: 20px; }
+    .cert-list li { font-size: 9pt; margin-bottom: 3px; break-inside: avoid; }
+
+    /* ── Print ── */
+    @media print {
+      body { max-width: 100%; padding: 0; margin: 0; }
+      .no-print { display: none; }
+      a { color: inherit; text-decoration: none; }
+    }
+
+    /* ── Screen helper ── */
+    .print-hint {
+      background: #f0f4ff;
+      border: 1px solid #b8c8f0;
+      border-radius: 6px;
+      padding: 10px 16px;
+      margin-bottom: 24px;
+      font-size: 9pt;
+      color: #2a4a9f;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Print hint (hidden when printing) -->
+  <div class="print-hint no-print">
+    <strong>Save as PDF:</strong> Press <strong>Cmd + P</strong> (Mac) or <strong>Ctrl + P</strong> (Windows) → Destination: "Save as PDF" → Margins: Standard → Print.
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       HEADER
+  ══════════════════════════════════════════ -->
+  <header class="header">
+    <div class="header__name">Kamran Basheer</div>
+    <div class="header__contacts">
+      <span>📍 Berlin, Germany</span>
+      <span>Nationality: German</span>
+      <span>📞 +49 152 0947 5800</span>
+      <span>✉ kamranbasheer23@gmail.com</span>
+      <span>🔗 <a href="https://www.linkedin.com/in/kamran-basheer/" target="_blank">LinkedIn</a></span>
+    </div>
+  </header>
+
+  <!-- ══════════════════════════════════════════
+       EDUCATION
+  ══════════════════════════════════════════ -->
+  <section class="section">
+    <div class="section__title">Education</div>
+
+    <div class="entry">
+      <div class="entry__date">2019 – 2023<br />Berlin</div>
+      <div class="entry__content">
+        <div class="entry__role">Technische Universität Berlin</div>
+        <div class="entry__company">BSc Information Technology</div>
+      </div>
+    </div>
+  </section>
+
+    <!-- ══════════════════════════════════════════
+       LANGUAGES
+  ══════════════════════════════════════════ -->
+  <section class="section">
+    <div class="section__title">Languages</div>
+    <div class="lang-row">
+      <div class="lang-item"><strong>English</strong>Fluent</div>
+      <div class="lang-item"><strong>German</strong>Fluent · C1</div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════
+       WORK EXPERIENCE
+  ══════════════════════════════════════════ -->
+  <section class="section">
+    <div class="section__title">Work Experience</div>
+
+    <!-- Job 1 -->
+    <div class="entry">
+      <div class="entry__date">01/2026 – present<br />Berlin</div>
+      <div class="entry__content">
+        <div class="entry__role">Application Support Engineer</div>
+        <div class="entry__company">MovingImage EVP GmbH</div>
+        <ul class="bullets">
+          <li><strong>Lead, coach, and develop a team of 8 Technical Support Specialists</strong> through regular 1:1s, structured feedback, and individual career development plans.</li>
+          <li>Own day-to-day team operations; staffing, scheduling, and ensuring <strong>SLAs and quality standards</strong> are consistently met across all customer touchpoints.</li>
+          <li>Define and track team <strong>KPIs</strong>; translate performance data and customer insights into concrete process improvements and measurable outcomes.</li>
+          <li>Continuously refine team workflows, tooling, and escalation paths to scale support quality as the organisation grows.</li>
+          <li>Collaborate cross-functionally with Engineering and Product teams to channel the voice of the customer into product improvements.</li>
+          <li>Independently designed and built an internal account management web application (frontend + backend), reducing manual operational workload by <strong>90%</strong>.</li>
+          <li>Design and maintain an automated reporting &amp; ETL pipeline using <strong>Apache Airflow</strong> and <strong>GitHub Actions</strong>, reducing manual reporting effort by <strong>70%</strong>.</li>
+          <li>End-to-end <strong>incident management</strong> following <strong>ITIL</strong> principles – from first detection through resolution to post-mortem; own problem and change management processes for production deployments.</li>
+          <li>Manage operational workflows and documentation in <strong>Jira</strong> and <strong>Confluence</strong> for transparent incident tracking and knowledge management.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Job 2 -->
+    <div class="entry">
+      <div class="entry__date">11/2023 – 12/2025<br />Berlin</div>
+      <div class="entry__content">
+        <div class="entry__role">Technical Support Specialist</div>
+        <div class="entry__company">MovingImage EVP GmbH</div>
+        <ul class="bullets">
+          <li>Delivered product-specific training and onboarding to enterprise customers, driving adoption and long-term satisfaction.</li>
+          <li>Owned end-to-end customer onboarding and <strong>migration from legacy CMS platforms</strong> – including data mapping, content transfer, and post-migration validation.</li>
+          <li>Configured and troubleshot <strong>SSO integrations</strong> (SAML 2.0 / OAuth) for enterprise customers; coordinated with identity providers for secure authentication.</li>
+          <li>Managed <strong>API integrations</strong> between customer systems and the platform, diagnosing connectivity issues and supporting REST API usage.</li>
+          <li>Developed <strong>Python automation scripts</strong> to reduce repetitive manual tasks, minimise operational errors, and improve team efficiency.</li>
+          <li>Acted as technical bridge between customers and engineering teams; <strong>Level-2 support</strong> with root cause analysis and runbook maintenance.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Job 3 -->
+    <div class="entry">
+      <div class="entry__date">07/2023 – 10/2023<br />Berlin</div>
+      <div class="entry__content">
+        <div class="entry__role">IT Support (Working Student)</div>
+        <div class="entry__company">KondorWessels Competence Center GmbH</div>
+        <ul class="bullets">
+          <li>Provided comprehensive technical support to end users, both remotely and on-site.</li>
+          <li>Created and maintained documentation resources for the helpdesk.</li>
+          <li>Managed mobile device and app management using <strong>Microsoft Intune</strong> (including custom scripting).</li>
+          <li>Enrolled and configured devices running Windows, iOS, and Android.</li>
+          <li>Actively led user migration efforts to the <strong>Microsoft Azure</strong> platform.</li>
+          <li>Introduced and configured <strong>Jira</strong> as the new ticketing system for the company.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════
+       SKILLS
+  ══════════════════════════════════════════ -->
+  <section class="section">
+    <div class="section__title">Skills</div>
+
+    <table class="skills-table">
+      <tbody>
+        <tr>
+          <td>Leadership &amp; People Mgmt</td>
+          <td>Team Leadership, Coaching &amp; Mentoring, 1:1s, Performance Management, SLA Ownership, KPI Tracking, Cross-functional Collaboration</td>
+        </tr>
+        <tr>
+          <td>Customer Success</td>
+          <td>Enterprise Onboarding, Customer Training, Escalation Management, Process Improvement, CS Tooling (Intercom, Jira, Confluence)</td>
+        </tr>
+        <tr>
+          <td>ITSM &amp; Collaboration</td>
+          <td>ITIL / ITSM, Incident Management, Problem Management, Change Management, Jira, Confluence, Agile / Scrum</td>
+        </tr>
+        <tr>
+          <td>Backend Development</td>
+          <td>Python, Bash, Kotlin, Spring Boot, RESTful APIs, Microservices</td>
+        </tr>
+        <tr>
+          <td>Observability &amp; Monitoring</td>
+          <td>Prometheus, Grafana, Loki, ELK Stack, Alerting, SQL, ETL Pipelines</td>
+        </tr>
+        <tr>
+          <td>DevOps &amp; Automation</td>
+          <td>Linux, Docker, Kubernetes, Helm, GitHub Actions, Argo CD, Ansible, CI/CD Pipelines</td>
+        </tr>
+        <tr>
+          <td>Cloud &amp; Infrastructure</td>
+          <td>Google Cloud Platform, Microsoft Azure, Linux, Networking (DNS / VPN), IaaS / PaaS</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+</body>
+</html>

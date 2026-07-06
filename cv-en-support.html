@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kamran Basheer, Curriculum Vitae</title>
+  <style>
+    /* ── Reset ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    /* ── Page / Print ── */
+    @page {
+      size: A4;
+      margin: 15mm 15mm 15mm 15mm;
+    }
+
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      font-size: 10pt;
+      line-height: 1.55;
+      color: #1a1a1a;
+      background: #fff;
+      max-width: 180mm;
+      margin: 0 auto;
+      padding: 20px 0;
+    }
+
+
+
+    /* ── Header ── */
+    .header { margin-bottom: 14px; border-bottom: 2.5px solid #1a1a1a; padding-bottom: 10px; }
+    .header__name { font-size: 22pt; font-weight: 700; letter-spacing: -0.5px; margin-bottom: 6px; }
+    .header__contacts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 20px;
+      font-size: 9pt;
+      color: #333;
+    }
+    .header__contacts span { display: flex; align-items: center; gap: 5px; }
+
+    /* ── Section ── */
+    .section { margin-bottom: 14px; }
+    .section__title {
+      font-size: 10pt;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      border-bottom: 1.5px solid #1a1a1a;
+      padding-bottom: 3px;
+      margin-bottom: 8px;
+      page-break-after: avoid;
+    }
+
+    /* ── Two-column layout (date | content) ── */
+    .entry { display: grid; grid-template-columns: 110px 1fr; gap: 0 14px; margin-bottom: 10px; page-break-inside: avoid; }
+    .entry:last-child { margin-bottom: 0; }
+    .entry__date { font-size: 8.5pt; color: #444; padding-top: 1px; line-height: 1.45; }
+    .entry__content {}
+    .entry__role { font-weight: 700; font-size: 10pt; }
+    .entry__company { font-size: 9pt; font-style: italic; color: #222; margin-bottom: 4px; }
+    .entry__location { font-size: 8.5pt; color: #555; }
+
+    /* ── Bullets ── */
+    ul.bullets { padding-left: 14px; margin-top: 4px; }
+    ul.bullets li {
+      margin-bottom: 2px;
+      font-size: 9pt;
+      line-height: 1.45;
+    }
+
+    /* ── Profile ── */
+    .profile { font-size: 9.5pt; line-height: 1.55; color: #222; }
+
+    /* ── Skills table ── */
+    .skills-table { width: 100%; border-collapse: collapse; }
+    .skills-table td {
+      vertical-align: top;
+      padding: 2px 6px 2px 0;
+      font-size: 9pt;
+      line-height: 1.45;
+    }
+    .skills-table td:first-child {
+      font-weight: 700;
+      white-space: nowrap;
+      width: 170px;
+      padding-right: 10px;
+      color: #111;
+    }
+
+    /* ── Languages ── */
+    .lang-row { display: flex; gap: 40px; }
+    .lang-item { font-size: 9.5pt; }
+    .lang-item strong { display: block; }
+
+    /* ── Certs ── */
+    .cert-list { columns: 2; column-gap: 20px; }
+    .cert-list li { font-size: 9pt; margin-bottom: 3px; break-inside: avoid; }
+
+    /* ── Print ── */
+    @media print {
+      body { max-width: 100%; padding: 0; margin: 0; }
+      .no-print { display: none; }
+      a { color: inherit; text-decoration: none; }
+    }
+
+    /* ── Screen helper ── */
+    .print-hint {
+      background: #f0f4ff;
+      border: 1px solid #b8c8f0;
+      border-radius: 6px;
+      padding: 10px 16px;
+      margin-bottom: 24px;
+      font-size: 9pt;
+      color: #2a4a9f;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Print hint (hidden when printing) -->
+  <div class="print-hint no-print">
+    <strong>Save as PDF:</strong> Press <strong>Cmd + P</strong> (Mac) or <strong>Ctrl + P</strong> (Windows) → Destination: "Save as PDF" → Margins: Standard → Print.
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       HEADER
+  ══════════════════════════════════════════ -->
+  <header class="header">
+    <div class="header__name">Kamran Basheer</div>
+    <div class="header__contacts">
+      <span>📍 Berlin, Germany</span>
+      <span>Nationality: German</span>
+      <span>📞 +49 152 0947 5800</span>
+      <span>✉ kamranbasheer23@gmail.com</span>
+      <span>🔗 <a href="https://www.linkedin.com/in/kamran-basheer/" target="_blank">LinkedIn</a></span>
+    </div>
+  </header>
+
+  <!-- ══════════════════════════════════════════
+       PROFILE
+  ══════════════════════════════════════════ -->
+  <section class="section">
+    <div class="section__title">Profile</div>
+    <p class="profile">
+      Support specialist who owns complex SaaS troubleshooting end to end, from first report through
+      resolution, including isolating configuration issues, reproducing ambiguous behavior, and
+      communicating clearly with customers and engineering. Operates with strong ownership in
+      asynchronous, fast-moving environments, balancing investigation, customer communication, and
+      escalation quality at once. Curious by nature, looking beyond the surface symptom for the
+      underlying cause, whether addressing a customer directly or improving an internal workflow.
+      Comfortable adjusting explanations of the same issue for different audiences while staying clear
+      and direct. Experienced in B2B support across company sizes, from SMB to enterprise, with close
+      attention to detail and an empathetic, thorough approach that customers notice.
+    </p>
+  </section>
+
+
+  <!-- ══════════════════════════════════════════
+       EDUCATION
+  ══════════════════════════════════════════ -->
+  <section class="section">
+    <div class="section__title">Education</div>
+
+    <div class="entry">
+      <div class="entry__date">2019 – 2023<br />Berlin</div>
+      <div class="entry__content">
+        <div class="entry__role">Technische Universität Berlin</div>
+        <div class="entry__company">BSc Information Technology</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════
+       LANGUAGES
+  ══════════════════════════════════════════ -->
+  <section class="section">
+    <div class="section__title">Languages</div>
+    <div class="lang-row">
+      <div class="lang-item"><strong>English</strong>Fluent</div>
+      <div class="lang-item"><strong>German</strong>Fluent · C1</div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════
+       WORK EXPERIENCE
+  ══════════════════════════════════════════ -->
+  <section class="section">
+    <div class="section__title">Work Experience</div>
+
+    <!-- Job 1 -->
+    <div class="entry">
+      <div class="entry__date">01/2026 – present<br />Berlin</div>
+      <div class="entry__content">
+        <div class="entry__role">Application Support Engineer</div>
+        <div class="entry__company">MovingImage EVP GmbH</div>
+        <ul class="bullets">
+          <li>Own complex SaaS troubleshooting from first report through resolution, isolating configuration issues, reproducing ambiguous behavior, and verifying fixes before closing tickets.</li>
+          <li>Investigate beyond the surface symptom, tracing issues through logs, database queries, and internal admin systems to identify the true root cause.</li>
+          <li>Write clear, audience-appropriate escalations and bug reports with context, customer impact, priority, and reproduction steps, so product and engineering can act quickly.</li>
+          <li>End-to-end <strong>incident management</strong> following <strong>ITIL</strong> principles from first detection through resolution to post-mortem, owning tickets until closure so nothing is left unresolved.</li>
+          <li>Build and maintain <strong>monitoring and observability dashboards</strong> using <strong>Prometheus</strong>, <strong>Grafana</strong>, and <strong>Loki</strong> to proactively detect production issues.</li>
+          <li>Write complex <strong>SQL</strong> queries and <strong>Python</strong> scripts to investigate edge cases and surface analytical insight from raw data.</li>
+          <li>Develop and enhance backend services with <strong>Kotlin</strong> and <strong>Spring Boot</strong> to fix recurring issues and improve system reliability.</li>
+          <li>Document recurring issues, workarounds, and internal processes in <strong>Jira</strong> and <strong>Confluence</strong> for transparent tracking and knowledge sharing.</li>
+          <li>Coordinate technical alignment between internal teams and customer stakeholders, communicating status clearly throughout.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Job 2 -->
+    <div class="entry">
+      <div class="entry__date">11/2023 – 12/2025<br />Berlin</div>
+      <div class="entry__content">
+        <div class="entry__role">Technical Support Specialist</div>
+        <div class="entry__company">MovingImage EVP GmbH</div>
+        <ul class="bullets">
+          <li>Served as first point of contact for B2B customers ranging from SMB to enterprise, triaging and resolving technical issues with empathy and attention to detail.</li>
+          <li>Reproduced ambiguous, hard-to-pin-down behavior reported by customers, isolating whether root cause was configuration, integration, or platform defect before escalating.</li>
+          <li>Balanced active investigation, customer communication, and escalation quality under time pressure, keeping customers informed with clear, honest status updates throughout.</li>
+          <li>Delivered product-specific training to enterprise customers, explaining the same technical concepts differently depending on the audience's technical depth.</li>
+          <li>Led end-to-end customer migration from <strong>legacy CMS platforms</strong>, including data mapping, content transfer, and post-migration validation.</li>
+          <li>Configured and troubleshot <strong>SSO integrations</strong> (SAML 2.0 / OAuth) for enterprise customers, coordinating with identity providers for secure authentication.</li>
+          <li>Managed <strong>API integrations</strong> between customer systems and the platform, diagnosing connectivity issues and supporting REST API usage.</li>
+          <li>Acted as the technical bridge between customers and engineering teams as <strong>Level-2 support</strong>, owning root cause analysis and maintaining runbooks for recurring issues.</li>
+        </ul>
+      </div>
+    </div>
+
+  <!-- ══════════════════════════════════════════
+       SKILLS
+  ══════════════════════════════════════════ -->
+  <section class="section">
+    <div class="section__title">Skills</div>
+
+    <table class="skills-table">
+      <tbody>
+        <tr>
+          <td>Support &amp; Troubleshooting</td>
+          <td>End-to-end ticket ownership, configuration isolation, reproducing ambiguous bugs, escalation writing, root cause analysis</td>
+        </tr>
+        <tr>
+          <td>Tools &amp; Investigation</td>
+          <td>Sentry, Slack, Logs (Loki / ELK), internal admin systems, Jira, Confluence, HubSpot &amp; Linear (working knowledge)</td>
+        </tr>
+        <tr>
+          <td>Observability &amp; Monitoring</td>
+          <td>Prometheus, Grafana, Loki, ELK Stack, Alerting, SQL, log analysis</td>
+        </tr>
+        <tr>
+          <td>ITSM &amp; Process</td>
+          <td>ITIL / ITSM, Incident Management, Problem Management, Change Management, escalation processes, Agile / Scrum</td>
+        </tr>
+        <tr>
+          <td>Technical Foundations</td>
+          <td>Python, SQL, Bash, REST APIs, SSO (SAML / OAuth), Kotlin, Spring Boot, Linux, Docker</td>
+        </tr>
+        <tr>
+          <td>Communication</td>
+          <td>Audience-adjusted technical explanation, stakeholder coordination, clear status updates, customer empathy</td>
+        </tr>
+        <tr>
+          <td>AI Tools</td>
+          <td>ChatGPT, Claude, Cursor, GitHub Copilot, for research, troubleshooting, and documentation</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+
+</body>
+</html>

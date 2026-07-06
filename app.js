@@ -173,19 +173,45 @@ function initApp() {
 
     const reader = new FileReader();
     reader.onload = () => {
+      importFile.value = "";
+
+      let parsed;
       try {
-        const parsed = JSON.parse(String(reader.result || "[]"));
-        if (!Array.isArray(parsed)) {
-          throw new Error("Invalid JSON shape");
-        }
-        applications = parsed;
+        parsed = JSON.parse(String(reader.result || ""));
+      } catch {
+        window.alert("Import failed: the file is not valid JSON.");
+        return;
+      }
+
+      if (!Array.isArray(parsed)) {
+        window.alert("Import failed: expected a JSON array of applications, like the Export JSON output.");
+        return;
+      }
+
+      const incoming = parsed.map(normalizeImportedEntry);
+
+      if (!applications.length) {
+        applications = incoming;
         writeApplications();
         renderAll();
         resetForm();
-        importFile.value = "";
-      } catch {
-        window.alert("Could not import file. Please select a valid JSON export.");
+        window.alert(`Imported ${incoming.length} application(s).`);
+        return;
       }
+
+      const ok = window.confirm(
+        `Merge ${incoming.length} imported application(s) into your existing ${applications.length}? ` +
+        "New entries are added; matching entries keep whichever version is newer. " +
+        "(To replace everything instead, use Clear All Data first.)"
+      );
+      if (!ok) return;
+
+      const result = mergeApplications(applications, incoming);
+      applications = result.merged;
+      writeApplications();
+      renderAll();
+      resetForm();
+      window.alert(`Import complete: ${result.added} added, ${result.updated} updated, ${result.skipped} unchanged.`);
     };
     reader.readAsText(file);
   });
@@ -478,6 +504,71 @@ function normalizePayload(formData) {
   };
 }
 
+function normalizeImportedEntry(raw) {
+  const entry = raw && typeof raw === "object" ? raw : {};
+  const status = String(entry.status || "applied");
+
+  return {
+    id: String(entry.id || uid()),
+    company: String(entry.company || "").trim() || "Unknown",
+    position: String(entry.position || "").trim() || "Unknown",
+    appliedDate: String(entry.appliedDate || ""),
+    status,
+    stage: String(entry.stage || "application"),
+    cvUsed: String(entry.cvUsed || "other"),
+    source: String(entry.source || "other"),
+    salaryRange: String(entry.salaryRange || "").trim(),
+    notes: String(entry.notes || "").trim(),
+    rejectionStage: status === "rejected" ? String(entry.rejectionStage || "") : "",
+    rejectionReason: status === "rejected" ? String(entry.rejectionReason || "").trim() : "",
+    updatedAt: String(entry.updatedAt || new Date().toISOString()),
+  };
+}
+
+function dedupeKey(item) {
+  const company = String(item.company || "").trim().toLowerCase();
+  const position = String(item.position || "").trim().toLowerCase();
+  return `${company}|${position}|${String(item.appliedDate || "")}`;
+}
+
+function mergeApplications(existing, incoming) {
+  const merged = existing.slice();
+  const indexById = new Map();
+  const indexByKey = new Map();
+  merged.forEach((item, index) => {
+    indexById.set(item.id, index);
+    indexByKey.set(dedupeKey(item), index);
+  });
+
+  let added = 0;
+  let updated = 0;
+  let skipped = 0;
+
+  incoming.forEach((entry) => {
+    const index = indexById.has(entry.id)
+      ? indexById.get(entry.id)
+      : indexByKey.get(dedupeKey(entry));
+
+    if (index === undefined) {
+      merged.push(entry);
+      indexById.set(entry.id, merged.length - 1);
+      indexByKey.set(dedupeKey(entry), merged.length - 1);
+      added += 1;
+      return;
+    }
+
+    const current = merged[index];
+    if (new Date(entry.updatedAt || 0) > new Date(current.updatedAt || 0)) {
+      merged[index] = { ...entry, id: current.id };
+      updated += 1;
+    } else {
+      skipped += 1;
+    }
+  });
+
+  return { merged, added, updated, skipped };
+}
+
 function toggleRejectionFields() {
   const show = statusInput.value === "rejected";
   rejectionFields.classList.toggle("is-hidden", !show);
@@ -501,7 +592,7 @@ function formatDate(dateString) {
 }
 
 function toLabel(input) {
-  return input
+  return String(input || "")
     .replace(/-/g, " ")
     .replace(/\b\w/g, (char) => char.toUpperCase());
 }

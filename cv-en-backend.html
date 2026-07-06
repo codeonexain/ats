@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kamran Basheer – Backend Engineer – Curriculum Vitae</title>
+  <style>
+    /* ── Reset ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    /* ── Page / Print ── */
+    @page {
+      size: A4;
+      margin: 15mm 15mm 15mm 15mm;
+    }
+
+    :root {
+      --ink: #1a1a1a;
+      --accent: #17456e;
+      --muted: #444;
+    }
+
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      font-size: 10pt;
+      line-height: 1.55;
+      color: var(--ink);
+      background: #fff;
+      max-width: 180mm;
+      margin: 0 auto;
+      padding: 20px 0;
+    }
+
+    /* ── Header ── */
+    .header { margin-bottom: 14px; border-bottom: 2.5px solid var(--accent); padding-bottom: 10px; }
+    .header__name { font-size: 22pt; font-weight: 700; letter-spacing: -0.5px; color: var(--accent); }
+    .header__tagline { font-size: 10.5pt; font-weight: 600; color: #333; margin: 2px 0 8px; letter-spacing: 0.01em; }
+    .header__contacts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 20px;
+      font-size: 9pt;
+      color: #333;
+    }
+    .header__contacts span { display: flex; align-items: center; gap: 5px; }
+    .header__contacts a { color: inherit; }
+
+    /* ── Section ── */
+    .section { margin-bottom: 14px; }
+    .section__title {
+      font-size: 10pt;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      border-bottom: 1.5px solid var(--accent);
+      padding-bottom: 3px;
+      margin-bottom: 8px;
+      page-break-after: avoid;
+    }
+
+    /* ── Two-column layout (date | content) ── */
+    .entry { display: grid; grid-template-columns: 110px 1fr; gap: 0 14px; margin-bottom: 10px; page-break-inside: avoid; }
+    .entry:last-child { margin-bottom: 0; }
+    .entry__date { font-size: 8.5pt; color: var(--muted); padding-top: 1px; line-height: 1.45; }
+    .entry__content {}
+    .entry__role { font-weight: 700; font-size: 10pt; }
+    .entry__company { font-size: 9pt; font-style: italic; color: #222; margin-bottom: 4px; }
+    .entry__location { font-size: 8.5pt; color: #555; }
+
+    /* ── Bullets ── */
+    ul.bullets { padding-left: 14px; margin-top: 4px; }
+    ul.bullets li {
+      margin-bottom: 2px;
+      font-size: 9pt;
+      line-height: 1.45;
+    }
+
+    /* ── Profile ── */
+    .profile { font-size: 9.5pt; line-height: 1.55; color: #222; }
+
+    /* ── Skills table ── */
+    .skills-table { width: 100%; border-collapse: collapse; }
+    .skills-table td {
+      vertical-align: top;
+      padding: 2px 6px 2px 0;
+      font-size: 9pt;
+      line-height: 1.45;
+    }
+    .skills-table td:first-child {
+      font-weight: 700;
+      white-space: nowrap;
+      width: 190px;
+      padding-right: 10px;
+      color: #111;
+    }
+
+    /* ── Languages ── */
+    .lang-row { display: flex; gap: 40px; }
+    .lang-item { font-size: 9.5pt; }
+    .lang-item strong { display: block; }
+
+    /* ── Certs ── */
+    .cert-list { columns: 2; column-gap: 20px; list-style-position: inside; padding-left: 0; }
+    .cert-list li { font-size: 9pt; margin-bottom: 3px; break-inside: avoid; }
+
+    /* ── Print ── */
+    @media print {
+      body { max-width: 100%; padding: 0; margin: 0; }
+      .no-print { display: none; }
+      a { color: inherit; text-decoration: none; }
+    }
+
+    /* ── Screen helper ── */
+    .print-hint {
+      background: #f0f4ff;
+      border: 1px solid #b8c8f0;
+      border-radius: 6px;
+      padding: 10px 16px;
+      margin-bottom: 24px;
+      font-size: 9pt;
+      color: #2a4a9f;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Print hint (hidden when printing) -->
+  <div class="print-hint no-print">
+    <strong>Save as PDF:</strong> Press <strong>Cmd + P</strong> (Mac) or <strong>Ctrl + P</strong> (Windows) → Destination: "Save as PDF" → Margins: Standard → Print.
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       HEADER
+  ══════════════════════════════════════════ -->
+  <header class="header">
+    <div class="header__name">Kamran Basheer</div>
+    <div class="header__tagline">Backend Engineer · Kotlin / Spring Boot · TypeScript / NestJS · Kubernetes</div>
+    <div class="header__contacts">
+      <span>📍 Berlin, Germany</span>
+      <span>Nationality: German</span>
+      <span>📞 +49 152 0947 5800</span>
+      <span>✉ kamranbasheer23@gmail.com</span>
+      <span>🔗 <a href="https://www.linkedin.com/in/kamran-basheer/" target="_blank">LinkedIn</a></span>
+    </div>
+  </header>
+
+  <!-- ══════════════════════════════════════════
+       PROFILE
+  ══════════════════════════════════════════ -->
+  <section class="section">
+    <div class="section__title">Profile</div>
+    <p class="profile">
+      Backend engineer with production experience designing, building, and operating services in
+      <strong>Kotlin (Spring Boot)</strong> and <strong>TypeScript (NestJS / Node.js)</strong>. Solid
+      foundation in <strong>PostgreSQL</strong> data modeling and query optimization, containerized
+      deployments on <strong>Kubernetes</strong>, and monitoring and observability with
+      <strong>Prometheus</strong> and <strong>Grafana</strong>. Combines software engineering with deep
+      operational expertise (ITIL-based incident management, CI/CD, and automation) to ship reliable,
+      measurable systems. Fluent in English and German.
+    </p>
+  </section>
+
+  <!-- ══════════════════════════════════════════
+       WORK EXPERIENCE
+  ══════════════════════════════════════════ -->
+  <section class="section">
+    <div class="section__title">Work Experience</div>
+
+    <!-- Job 1 -->
+    <div class="entry">
+      <div class="entry__date">01/2026 – present<br />Berlin</div>
+      <div class="entry__content">
+        <div class="entry__role">Application Support Engineer</div>
+        <div class="entry__company">MovingImage EVP GmbH</div>
+        <ul class="bullets">
+          <li>Design, develop, and operate backend services in <strong>Kotlin</strong> with <strong>Spring Boot</strong> and in <strong>TypeScript</strong> with <strong>NestJS</strong> (<strong>Node.js</strong>), delivering production-grade features and system improvements.</li>
+          <li>Independently designed and built an internal account-management web application, a <strong>NestJS / TypeScript</strong> REST API backed by <strong>PostgreSQL</strong>, reducing manual operational workload by <strong>90%</strong>.</li>
+          <li>Deploy and operate containerized services on <strong>Kubernetes</strong>, managing releases and rollbacks through <strong>Helm</strong> and CI/CD pipelines built on <strong>GitHub Actions</strong>.</li>
+          <li>Design <strong>PostgreSQL</strong> schemas and optimize complex SQL queries, measurably improving database and application performance in production environments.</li>
+          <li>Build and maintain <strong>monitoring and observability</strong> for production services using <strong>Prometheus</strong> and <strong>Grafana</strong>: metrics, dashboards, and alerting rules that detect issues before customer impact.</li>
+          <li>Design and maintain an automated reporting &amp; ETL pipeline using <strong>Apache Airflow</strong> and <strong>GitHub Actions</strong>, reducing manual reporting effort by <strong>70%</strong>.</li>
+          <li>Own end-to-end <strong>incident management</strong> following <strong>ITIL</strong> principles, from detection through resolution to post-mortem, including problem and change management for production deployments.</li>
+          <li>Automate configuration management and environment provisioning with <strong>Ansible</strong>, eliminating manual setup errors across Linux systems.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Job 2 -->
+    <div class="entry">
+      <div class="entry__date">11/2023 – 12/2025<br />Berlin</div>
+      <div class="entry__content">
+        <div class="entry__role">Technical Support Specialist</div>
+        <div class="entry__company">MovingImage EVP GmbH</div>
+        <ul class="bullets">
+          <li>Managed <strong>API integrations</strong> between customer systems and the platform, diagnosing connectivity issues end to end and supporting REST API usage.</li>
+          <li>Configured and troubleshot <strong>SSO integrations</strong> (SAML 2.0 / OAuth) for enterprise customers; coordinated with identity providers for secure authentication.</li>
+          <li>Developed <strong>Python automation scripts</strong> to eliminate repetitive manual tasks and minimize operational errors.</li>
+          <li>Led end-to-end customer onboarding and <strong>migration from legacy CMS platforms</strong>, including data mapping, content transfer, and post-migration validation.</li>
+          <li>Acted as technical bridge between customers and engineering teams; <strong>Level-2 support</strong> with root cause analysis and runbook maintenance.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Job 3 -->
+    <div class="entry">
+      <div class="entry__date">07/2023 – 10/2023<br />Berlin</div>
+      <div class="entry__content">
+        <div class="entry__role">IT Support (Working Student)</div>
+        <div class="entry__company">KondorWessels Competence Center GmbH</div>
+        <ul class="bullets">
+          <li>Managed mobile device and app management with <strong>Microsoft Intune</strong>, including custom scripting for individual support cases.</li>
+          <li>Actively led user migration efforts to the <strong>Microsoft Azure</strong> platform.</li>
+          <li>Introduced and configured <strong>Jira</strong> as the new ticketing system for the company.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════
+       TECHNICAL SKILLS
+  ══════════════════════════════════════════ -->
+  <section class="section">
+    <div class="section__title">Technical Skills</div>
+
+    <table class="skills-table">
+      <tbody>
+        <tr>
+          <td>Languages</td>
+          <td>Kotlin, TypeScript, JavaScript (Node.js), Python, SQL, Bash</td>
+        </tr>
+        <tr>
+          <td>Backend &amp; Frameworks</td>
+          <td>Spring Boot, NestJS, Node.js, RESTful APIs, Microservices, API Design</td>
+        </tr>
+        <tr>
+          <td>Databases &amp; Data</td>
+          <td>PostgreSQL, schema design, query optimization, ETL pipelines (Apache Airflow)</td>
+        </tr>
+        <tr>
+          <td>Containers &amp; Orchestration</td>
+          <td>Kubernetes, Docker, Helm, Argo CD</td>
+        </tr>
+        <tr>
+          <td>Monitoring &amp; Observability</td>
+          <td>Prometheus, Grafana, Loki, ELK Stack, alerting, dashboards</td>
+        </tr>
+        <tr>
+          <td>CI/CD &amp; Automation</td>
+          <td>GitHub Actions, Ansible, SaltStack, Linux administration</td>
+        </tr>
+        <tr>
+          <td>Cloud &amp; Infrastructure</td>
+          <td>Google Cloud Platform (certified), Microsoft Azure, networking (DNS / VPN), Infrastructure as Code</td>
+        </tr>
+        <tr>
+          <td>Practices</td>
+          <td>ITIL (incident / problem / change management), Agile / Scrum, performance optimization, technical documentation</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- ══════════════════════════════════════════
+       EDUCATION
+  ══════════════════════════════════════════ -->
+  <section class="section">
+    <div class="section__title">Education</div>
+
+    <div class="entry">
+      <div class="entry__date">2019 – 2023<br />Berlin</div>
+      <div class="entry__content">
+        <div class="entry__role">Technische Universität Berlin</div>
+        <div class="entry__company">BSc Information Technology</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════
+       LANGUAGES
+  ══════════════════════════════════════════ -->
+  <section class="section">
+    <div class="section__title">Languages</div>
+    <div class="lang-row">
+      <div class="lang-item"><strong>English</strong>Fluent</div>
+      <div class="lang-item"><strong>German</strong>Fluent · C1</div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════
+       CERTIFICATIONS & COURSES
+  ══════════════════════════════════════════ -->
+  <section class="section">
+    <div class="section__title">Certifications &amp; Courses</div>
+    <ul class="cert-list">
+      <li><strong>Google Cloud Certified Associate Cloud Engineer</strong> | Certificate</li>
+      <li>Python for Data Science, AI &amp; Development | Course</li>
+      <li>Elastic Google Cloud Infrastructure: Scaling &amp; Automation | Course</li>
+      <li>Google Cloud Fundamentals: Core Infrastructure | Course</li>
+      <li>Essential Google Cloud Infrastructure: Foundation | Course</li>
+      <li>Essential Google Cloud Infrastructure: Core Services | Course</li>
+      <li>The Bits and Bytes of Computer Networking | Course</li>
+      <li>IT Security: Defense Against the Digital Dark Arts | Course</li>
+    </ul>
+  </section>
+
+</body>
+</html>
