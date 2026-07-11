@@ -561,10 +561,17 @@ function setupAuthMode(isFirstSetup) {
 async function handleResetLogin() {
   clearAuthError();
 
+  const email = authEmail.value.trim().toLowerCase();
+  if (!email) {
+    showAuthError("Enter the account email above, then use Reset Login.");
+    authEmail.focus();
+    return;
+  }
+
   const result = await openModal({
     title: "Reset login",
     message:
-      "Enter the current account password to remove it and create a new login.\n\n" +
+      `Enter the password for ${email} to remove that account so it can be re-created.\n\n` +
       "Leave the password blank only if force reset is enabled on the server.",
     confirmLabel: "Reset account",
     danger: true,
@@ -573,16 +580,16 @@ async function handleResetLogin() {
     inputType: "password",
     inputPlaceholder: "Current password (optional if force reset)",
     showCheckbox: true,
-    checkboxLabel: "Also delete all saved applications",
+    checkboxLabel: "Also delete that account's saved applications",
     checkboxChecked: false,
   });
 
   if (!result || !result.confirmed) return;
 
-  await resetAccount(result.value || "", Boolean(result.checked));
+  await resetAccount(email, result.value || "", Boolean(result.checked));
 }
 
-async function resetAccount(password, clearApplications) {
+async function resetAccount(email, password, clearApplications) {
   let response;
   try {
     response = await fetch(`${API_BASE}/auth/reset-account`, {
@@ -590,6 +597,7 @@ async function resetAccount(password, clearApplications) {
       credentials: "same-origin",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
+        email,
         password: password || "",
         clearApplications,
         force: !password,

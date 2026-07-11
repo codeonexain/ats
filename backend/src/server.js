@@ -154,11 +154,10 @@ app.post("/api/auth/register", authRateLimit, (req, res) => {
     return;
   }
 
-  const existing = db.prepare("SELECT email FROM auth LIMIT 1").get();
+  const existing = db.prepare("SELECT email FROM auth WHERE email = ?").get(email);
   if (existing) {
-    res.status(400).json({
-      error:
-        "An account already exists. Sign in, or use Reset Login with your current password to replace it.",
+    res.status(409).json({
+      error: "An account with this email already exists. Sign in instead.",
     });
     return;
   }
@@ -200,10 +199,15 @@ app.post("/api/auth/login", authRateLimit, (req, res) => {
 });
 
 app.get("/api/auth/session", (req, res) => {
-  const existing = db.prepare("SELECT email FROM auth LIMIT 1").get();
+  const anyAccount = db.prepare("SELECT email FROM auth LIMIT 1").get();
+  const sessionEmail = (req.session && req.session.email) || null;
+  const account = sessionEmail
+    ? db.prepare("SELECT email FROM auth WHERE email = ?").get(sessionEmail)
+    : null;
+
   res.status(200).json({
-    email: (req.session && req.session.email) || null,
-    accountExists: Boolean(existing),
+    email: account ? account.email : null,
+    accountExists: Boolean(anyAccount),
   });
 });
 
@@ -212,18 +216,23 @@ app.post("/api/auth/logout", (req, res) => {
   res.status(204).end();
 });
 
-// Wipe the single account (and optionally all applications) so a new one can register.
-// Requires the current account password — this is what "Reset Login" calls.
+// Delete one account (and optionally its applications) so it can be re-created.
+// Requires that account's password — this is what "Reset Login" calls.
 // Set ALLOW_FORCE_RESET=1 to allow wipe without a password (local recovery only).
 app.post("/api/auth/reset-account", authRateLimit, (req, res) => {
+  const email = String(req.body.email || "").trim().toLowerCase();
   const password = String(req.body.password || "");
   const clearApplications = Boolean(req.body.clearApplications);
   const force = Boolean(req.body.force);
   const allowForce = process.env.ALLOW_FORCE_RESET === "1" || process.env.ALLOW_FORCE_RESET === "true";
 
-  const account = db.prepare("SELECT email, password_hash FROM auth LIMIT 1").get();
+  if (!email) {
+    res.status(400).json({ error: "Email is required." });
+    return;
+  }
+
+  const account = db.prepare("SELECT email, password_hash FROM auth WHERE email = ?").get(email);
   if (!account) {
-    req.session = null;
     res.status(200).json({ ok: true, message: "No account to reset." });
     return;
   }
@@ -240,24 +249,43 @@ app.post("/api/auth/reset-account", authRateLimit, (req, res) => {
 
   const wipe = db.transaction(() => {
     if (clearApplications) {
-      db.prepare("DELETE FROM applications").run();
+      db.prepare("DELETE FROM applications WHERE user_email = ?").run(account.email);
     }
-    db.prepare("DELETE FROM auth").run();
+    db.prepare("DELETE FROM auth WHERE email = ?").run(account.email);
   });
   wipe();
 
-  req.session = null;
+  if (req.session && req.session.email === account.email) {
+    req.session = null;
+  }
   res.status(200).json({ ok: true });
 });
 
 // ── Applications ────────────────────────────────────────────────────────────
 
-app.get("/api/applications", requireSession, (req, res) => {
-  const rows = db.prepare("SELECT * FROM applications ORDER BY updated_at DESC").all();
+// Sessions can outlive their account now that accounts are deletable, so
+// resolve the session email back to a live account on every request.
+function requireUser(req, res, next) {
+  requireSession(req, res, () => {
+    const account = db.prepare("SELECT email FROM auth WHERE email = ?").get(req.session.email);
+    if (!account) {
+      req.session = null;
+      res.status(401).json({ error: "Not authenticated." });
+      return;
+    }
+    req.userEmail = account.email;
+    next();
+  });
+}
+
+app.get("/api/applications", requireUser, (req, res) => {
+  const rows = db
+    .prepare("SELECT * FROM applications WHERE user_email = ? ORDER BY updated_at DESC")
+    .all(req.userEmail);
   res.status(200).json(rows.map(rowToApplication));
 });
 
-app.post("/api/applications", requireSession, (req, res) => {
+app.post("/api/applications", requireUser, (req, res) => {
   const body = req.body || {};
   const errors = validateApplicationFields(body);
   if (errors.length) {
@@ -272,10 +300,11 @@ app.post("/api/applications", requireSession, (req, res) => {
   try {
     db.prepare(
       `INSERT INTO applications
-        (id, company, position, applied_date, status, stage, cv_used, source, salary_range, notes, rejection_stage, rejection_reason, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        (id, user_email, company, position, applied_date, status, stage, cv_used, source, salary_range, notes, rejection_stage, rejection_reason, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     ).run(
       id,
+      req.userEmail,
       fields.company,
       fields.position,
       fields.appliedDate,
@@ -301,9 +330,11 @@ app.post("/api/applications", requireSession, (req, res) => {
   res.status(201).json(rowToApplication(row));
 });
 
-app.put("/api/applications/:id", requireSession, (req, res) => {
+app.put("/api/applications/:id", requireUser, (req, res) => {
   const { id } = req.params;
-  const existing = db.prepare("SELECT * FROM applications WHERE id = ?").get(id);
+  const existing = db
+    .prepare("SELECT * FROM applications WHERE id = ? AND user_email = ?")
+    .get(id, req.userEmail);
   if (!existing) {
     res.status(404).json({ error: "Application not found." });
     return;
@@ -330,7 +361,7 @@ app.put("/api/applications/:id", requireSession, (req, res) => {
       company = ?, position = ?, applied_date = ?, status = ?, stage = ?,
       cv_used = ?, source = ?, salary_range = ?, notes = ?,
       rejection_stage = ?, rejection_reason = ?, updated_at = ?
-     WHERE id = ?`
+     WHERE id = ? AND user_email = ?`
   ).run(
     fields.company,
     fields.position,
@@ -344,16 +375,19 @@ app.put("/api/applications/:id", requireSession, (req, res) => {
     fields.rejectionStage,
     fields.rejectionReason,
     updatedAt,
-    id
+    id,
+    req.userEmail
   );
 
   const row = db.prepare("SELECT * FROM applications WHERE id = ?").get(id);
   res.status(200).json(rowToApplication(row));
 });
 
-app.delete("/api/applications/:id", requireSession, (req, res) => {
+app.delete("/api/applications/:id", requireUser, (req, res) => {
   const { id } = req.params;
-  const result = db.prepare("DELETE FROM applications WHERE id = ?").run(id);
+  const result = db
+    .prepare("DELETE FROM applications WHERE id = ? AND user_email = ?")
+    .run(id, req.userEmail);
 
   if (result.changes === 0) {
     res.status(404).json({ error: "Application not found." });
@@ -364,13 +398,13 @@ app.delete("/api/applications/:id", requireSession, (req, res) => {
 });
 
 // Clear every application in one transaction.
-app.delete("/api/applications", requireSession, (req, res) => {
-  const result = db.prepare("DELETE FROM applications").run();
+app.delete("/api/applications", requireUser, (req, res) => {
+  const result = db.prepare("DELETE FROM applications WHERE user_email = ?").run(req.userEmail);
   res.status(200).json({ deleted: result.changes });
 });
 
 // Bulk upsert used by import / sample load — all-or-nothing.
-app.post("/api/applications/bulk", requireSession, (req, res) => {
+app.post("/api/applications/bulk", requireUser, (req, res) => {
   const items = req.body && req.body.items;
   const replaceAll = Boolean(req.body && req.body.replaceAll);
 
@@ -389,21 +423,21 @@ app.post("/api/applications/bulk", requireSession, (req, res) => {
 
   const insert = db.prepare(
     `INSERT INTO applications
-      (id, company, position, applied_date, status, stage, cv_used, source, salary_range, notes, rejection_stage, rejection_reason, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      (id, user_email, company, position, applied_date, status, stage, cv_used, source, salary_range, notes, rejection_stage, rejection_reason, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   );
   const update = db.prepare(
     `UPDATE applications SET
       company = ?, position = ?, applied_date = ?, status = ?, stage = ?,
       cv_used = ?, source = ?, salary_range = ?, notes = ?,
       rejection_stage = ?, rejection_reason = ?, updated_at = ?
-     WHERE id = ?`
+     WHERE id = ? AND user_email = ?`
   );
-  const select = db.prepare("SELECT id FROM applications WHERE id = ?");
+  const select = db.prepare("SELECT id FROM applications WHERE id = ? AND user_email = ?");
 
   const run = db.transaction(() => {
     if (replaceAll) {
-      db.prepare("DELETE FROM applications").run();
+      db.prepare("DELETE FROM applications WHERE user_email = ?").run(req.userEmail);
     }
 
     let added = 0;
@@ -413,7 +447,7 @@ app.post("/api/applications/bulk", requireSession, (req, res) => {
       const fields = normalizeApplicationInput(raw);
       const id = raw.id ? String(raw.id) : crypto.randomUUID();
       const updatedAt = String(raw.updatedAt || new Date().toISOString());
-      const exists = select.get(id);
+      const exists = select.get(id, req.userEmail);
 
       if (exists && !replaceAll) {
         update.run(
@@ -429,12 +463,14 @@ app.post("/api/applications/bulk", requireSession, (req, res) => {
           fields.rejectionStage,
           fields.rejectionReason,
           updatedAt,
-          id
+          id,
+          req.userEmail
         );
         updated += 1;
       } else {
         insert.run(
           id,
+          req.userEmail,
           fields.company,
           fields.position,
           fields.appliedDate,
@@ -456,7 +492,9 @@ app.post("/api/applications/bulk", requireSession, (req, res) => {
   });
 
   const result = run();
-  const rows = db.prepare("SELECT * FROM applications ORDER BY updated_at DESC").all();
+  const rows = db
+    .prepare("SELECT * FROM applications WHERE user_email = ? ORDER BY updated_at DESC")
+    .all(req.userEmail);
   res.status(200).json({
     ...result,
     applications: rows.map(rowToApplication),
