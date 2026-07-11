@@ -6,14 +6,9 @@ services:
     container_name: ats
     restart: unless-stopped
     ports:
-      - "8081:80"
-    expose:
-      - "80"
+      - "8082:80"
     depends_on:
       - backend
-    networks:
-      - proxy
-      - internal
 
   backend:
     build:
@@ -22,17 +17,14 @@ services:
     container_name: ats-backend
     restart: unless-stopped
     environment:
-      - SESSION_SECRET=${SESSION_SECRET:-dev-secret-change-me}
+      - NODE_ENV=${NODE_ENV:-production}
+      - SESSION_SECRET=${SESSION_SECRET:-change-me-in-production}
+      - TRUST_PROXY=1
+      - COOKIE_SECURE=${COOKIE_SECURE:-0}
+      # Personal recovery: set to 0 if this instance is publicly reachable
+      - ALLOW_FORCE_RESET=${ALLOW_FORCE_RESET:-1}
     volumes:
       - ats_data:/data
-    networks:
-      - internal
-
-networks:
-  proxy:
-    external: true
-  internal:
 
 volumes:
   ats_data:
-

@@ -19,6 +19,7 @@ const authSubmit = document.getElementById("authSubmit");
 const createAccountBtn = document.getElementById("createAccountBtn");
 const resetLoginBtn = document.getElementById("resetLoginBtn");
 const resetHint = document.getElementById("resetHint");
+const authSwitchPrompt = document.getElementById("authSwitchPrompt");
 const logoutBtn = document.getElementById("logoutBtn");
 
 const form = document.getElementById("applicationForm");
@@ -52,12 +53,168 @@ const importFile = document.getElementById("importFile");
 const clearDataBtn = document.getElementById("clearDataBtn");
 const sampleBtn = document.getElementById("sampleBtn");
 
+const modalRoot = document.getElementById("modalRoot");
+const modalTitle = document.getElementById("modalTitle");
+const modalMessage = document.getElementById("modalMessage");
+const modalFieldWrap = document.getElementById("modalFieldWrap");
+const modalInput = document.getElementById("modalInput");
+const modalInputLabel = document.getElementById("modalInputLabel");
+const modalCheckWrap = document.getElementById("modalCheckWrap");
+const modalCheck = document.getElementById("modalCheck");
+const modalCheckLabel = document.getElementById("modalCheckLabel");
+const modalCancel = document.getElementById("modalCancel");
+const modalConfirm = document.getElementById("modalConfirm");
+const toastRoot = document.getElementById("toastRoot");
+
 let applications = [];
 let authMode = "signin";
+let modalResolver = null;
 
 boot();
 
+function wirePasswordToggles() {
+  document.querySelectorAll("[data-password-toggle]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const input = document.getElementById(button.getAttribute("data-password-toggle"));
+      if (!input) return;
+      const showing = input.type === "text";
+      input.type = showing ? "password" : "text";
+      button.setAttribute("aria-label", showing ? "Show password" : "Hide password");
+      button.setAttribute("title", showing ? "Show password" : "Hide password");
+      button.querySelector(".icon-eye")?.classList.toggle("is-hidden", !showing);
+      button.querySelector(".icon-eye-off")?.classList.toggle("is-hidden", showing);
+    });
+  });
+}
+
+function showToast(message, tone = "ok") {
+  const toast = document.createElement("div");
+  toast.className = `toast toast--${tone}`;
+  toast.textContent = message;
+  toastRoot.appendChild(toast);
+  window.setTimeout(() => {
+    toast.remove();
+  }, 3200);
+}
+
+function closeModal(result) {
+  if (!modalResolver) return;
+  modalRoot.classList.add("is-hidden");
+  document.body.classList.remove("modal-open");
+  const resolve = modalResolver;
+  modalResolver = null;
+  resolve(result);
+}
+
+function openModal(options) {
+  const {
+    title,
+    message,
+    confirmLabel = "Confirm",
+    cancelLabel = "Cancel",
+    danger = false,
+    showInput = false,
+    inputLabel = "Password",
+    inputType = "password",
+    inputPlaceholder = "",
+    showCheckbox = false,
+    checkboxLabel = "",
+    checkboxChecked = false,
+    hideCancel = false,
+  } = options;
+
+  return new Promise((resolve) => {
+    if (modalResolver) closeModal(null);
+
+    modalResolver = resolve;
+    modalTitle.textContent = title;
+    modalMessage.textContent = message;
+    modalConfirm.textContent = confirmLabel;
+    modalCancel.textContent = cancelLabel;
+    modalConfirm.className = danger ? "btn btn--danger-solid" : "btn btn--primary";
+    modalCancel.classList.toggle("is-hidden", hideCancel);
+
+    if (showInput) {
+      modalFieldWrap.classList.remove("is-hidden");
+      modalInputLabel.textContent = inputLabel;
+      modalInput.type = inputType;
+      modalInput.placeholder = inputPlaceholder;
+      modalInput.value = "";
+      // Reset eye icons for modal password field
+      const toggle = modalFieldWrap.querySelector("[data-password-toggle]");
+      if (toggle && inputType === "password") {
+        toggle.querySelector(".icon-eye")?.classList.remove("is-hidden");
+        toggle.querySelector(".icon-eye-off")?.classList.add("is-hidden");
+        toggle.setAttribute("aria-label", "Show password");
+      }
+    } else {
+      modalFieldWrap.classList.add("is-hidden");
+    }
+
+    if (showCheckbox) {
+      modalCheckWrap.classList.remove("is-hidden");
+      modalCheckLabel.textContent = checkboxLabel;
+      modalCheck.checked = checkboxChecked;
+    } else {
+      modalCheckWrap.classList.add("is-hidden");
+    }
+
+    modalRoot.classList.remove("is-hidden");
+    document.body.classList.add("modal-open");
+
+    window.requestAnimationFrame(() => {
+      if (showInput) modalInput.focus();
+      else modalConfirm.focus();
+    });
+  });
+}
+
+function showAlert({ title = "Notice", message, confirmLabel = "OK" }) {
+  return openModal({
+    title,
+    message,
+    confirmLabel,
+    hideCancel: true,
+  }).then(() => undefined);
+}
+
+function showConfirm({
+  title = "Confirm",
+  message,
+  confirmLabel = "Confirm",
+  cancelLabel = "Cancel",
+  danger = false,
+}) {
+  return openModal({
+    title,
+    message,
+    confirmLabel,
+    cancelLabel,
+    danger,
+  }).then((result) => Boolean(result && result.confirmed));
+}
+
+modalCancel.addEventListener("click", () => closeModal(null));
+modalRoot.querySelector("[data-modal-dismiss]")?.addEventListener("click", () => closeModal(null));
+modalConfirm.addEventListener("click", () => {
+  closeModal({
+    confirmed: true,
+    value: modalInput.value,
+    checked: modalCheck.checked,
+  });
+});
+modalInput.addEventListener("keydown", (event) => {
+  if (event.key === "Enter") {
+    event.preventDefault();
+    modalConfirm.click();
+  }
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && modalResolver) closeModal(null);
+});
+
 async function boot() {
+  wirePasswordToggles();
   document.body.classList.add("auth-locked");
   appRoot.classList.add("is-hidden");
   authGate.classList.remove("is-hidden");
@@ -111,12 +268,13 @@ async function initApp() {
         applications.push(saved);
       }
     } catch (error) {
-      window.alert(`Could not save application: ${error.message}`);
+      await showAlert({ title: "Save failed", message: `Could not save application: ${error.message}` });
       return;
     }
 
     renderAll();
     resetForm();
+    showToast("Application saved");
   });
 
   statusInput.addEventListener("change", toggleRejectionFields);
@@ -134,18 +292,24 @@ async function initApp() {
     if (!app) return;
 
     if (action === "delete") {
-      const ok = window.confirm(`Delete application for ${app.company} - ${app.position}?`);
+      const ok = await showConfirm({
+        title: "Delete application",
+        message: `Delete application for ${app.company} — ${app.position}? This cannot be undone.`,
+        confirmLabel: "Delete",
+        danger: true,
+      });
       if (!ok) return;
 
       try {
         await deleteApplication(id);
       } catch (error) {
-        window.alert(`Could not delete application: ${error.message}`);
+        await showAlert({ title: "Delete failed", message: `Could not delete application: ${error.message}` });
         return;
       }
 
       applications = applications.filter((item) => item.id !== id);
       renderAll();
+      showToast("Application deleted");
       return;
     }
 
@@ -173,18 +337,25 @@ async function initApp() {
   });
 
   clearDataBtn.addEventListener("click", async () => {
-    const ok = window.confirm("Clear all stored ATS data? This cannot be undone.");
+    const ok = await showConfirm({
+      title: "Clear all data",
+      message: "Clear all stored ATS applications? This cannot be undone.",
+      confirmLabel: "Clear everything",
+      danger: true,
+    });
     if (!ok) return;
 
     try {
-      await Promise.all(applications.map((item) => deleteApplication(item.id)));
+      await clearAllApplications();
+      applications = [];
     } catch (error) {
-      window.alert(`Could not clear all data: ${error.message}`);
+      await showAlert({ title: "Clear failed", message: `Could not clear all data: ${error.message}` });
+      return;
     }
 
-    applications = await fetchApplications();
     resetForm();
     renderAll();
+    showToast("All applications cleared");
   });
 
   exportBtn.addEventListener("click", () => {
@@ -195,6 +366,7 @@ async function initApp() {
     link.download = "ats-applications.json";
     link.click();
     URL.revokeObjectURL(url);
+    showToast("Exported applications JSON");
   });
 
   importFile.addEventListener("change", (event) => {
@@ -209,12 +381,15 @@ async function initApp() {
       try {
         parsed = JSON.parse(String(reader.result || ""));
       } catch {
-        window.alert("Import failed: the file is not valid JSON.");
+        await showAlert({ title: "Import failed", message: "The file is not valid JSON." });
         return;
       }
 
       if (!Array.isArray(parsed)) {
-        window.alert("Import failed: expected a JSON array of applications, like the Export JSON output.");
+        await showAlert({
+          title: "Import failed",
+          message: "Expected a JSON array of applications, like the Export JSON output.",
+        });
         return;
       }
 
@@ -222,52 +397,54 @@ async function initApp() {
 
       if (!applications.length) {
         try {
-          await Promise.all(incoming.map((item) => createApplication(item)));
+          const result = await bulkApplications(incoming, { replaceAll: false });
+          applications = result.applications;
         } catch (error) {
-          window.alert(`Import failed: ${error.message}`);
+          await showAlert({ title: "Import failed", message: error.message });
           return;
         }
 
-        applications = await fetchApplications();
         renderAll();
         resetForm();
-        window.alert(`Imported ${incoming.length} application(s).`);
+        showToast(`Imported ${incoming.length} application(s)`);
         return;
       }
 
-      const ok = window.confirm(
-        `Merge ${incoming.length} imported application(s) into your existing ${applications.length}? ` +
-        "New entries are added; matching entries keep whichever version is newer. " +
-        "(To replace everything instead, use Clear All Data first.)"
-      );
+      const ok = await showConfirm({
+        title: "Merge import",
+        message:
+          `Merge ${incoming.length} imported application(s) into your existing ${applications.length}?\n\n` +
+          "Matching ids are updated; new ids are added. To replace everything instead, use Clear All Data first.",
+        confirmLabel: "Merge",
+      });
       if (!ok) return;
 
       const result = mergeApplications(applications, incoming);
+      const toUpsert = result.changes.map((change) => change.item);
 
       try {
-        await Promise.all(
-          result.changes.map((change) =>
-            change.type === "add"
-              ? createApplication(change.item)
-              : updateApplication(change.item.id, change.item)
-          )
-        );
+        const bulk = await bulkApplications(toUpsert, { replaceAll: false });
+        applications = bulk.applications;
       } catch (error) {
-        window.alert(`Import failed: ${error.message}`);
+        await showAlert({ title: "Import failed", message: error.message });
         return;
       }
 
-      applications = await fetchApplications();
       renderAll();
       resetForm();
-      window.alert(`Import complete: ${result.added} added, ${result.updated} updated, ${result.skipped} unchanged.`);
+      showToast(`Import complete: ${result.added} added, ${result.updated} updated, ${result.skipped} unchanged`);
     };
     reader.readAsText(file);
   });
 
   sampleBtn.addEventListener("click", async () => {
     if (applications.length) {
-      const ok = window.confirm("Sample data will replace existing data. Continue?");
+      const ok = await showConfirm({
+        title: "Load sample data",
+        message: "Sample data will replace all existing applications. Continue?",
+        confirmLabel: "Replace with sample",
+        danger: true,
+      });
       if (!ok) return;
     }
 
@@ -320,18 +497,16 @@ async function initApp() {
     ];
 
     try {
-      if (applications.length) {
-        await Promise.all(applications.map((item) => deleteApplication(item.id)));
-      }
-      await Promise.all(sampleData.map((item) => createApplication(item)));
+      const result = await bulkApplications(sampleData, { replaceAll: true });
+      applications = result.applications;
     } catch (error) {
-      window.alert(`Could not load sample data: ${error.message}`);
+      await showAlert({ title: "Sample data failed", message: `Could not load sample data: ${error.message}` });
       return;
     }
 
-    applications = await fetchApplications();
     renderAll();
     resetForm();
+    showToast("Sample data loaded");
   });
 
   logoutBtn.addEventListener("click", async () => {
@@ -344,7 +519,13 @@ async function initApp() {
     window.location.reload();
   });
 
-  applications = await fetchApplications();
+  try {
+    applications = await fetchApplications();
+  } catch (error) {
+    await showAlert({ title: "Load failed", message: `Could not load applications: ${error.message}` });
+    applications = [];
+  }
+
   resetForm();
   renderAll();
 }
@@ -352,36 +533,83 @@ async function initApp() {
 function setupAuthMode(isFirstSetup) {
   if (isFirstSetup) {
     authMode = "create";
-    authTitle.textContent = "Create Your Login";
-    authSubtitle.textContent = "Set an email and password to lock your ATS on this browser.";
+    authTitle.textContent = "Create your account";
+    authSubtitle.textContent = "Set an email and password to secure your application tracker.";
     confirmWrap.classList.remove("is-hidden");
-    authSubmit.textContent = "Create Account";
-    createAccountBtn.classList.add("is-hidden");
+    authPassword.autocomplete = "new-password";
+    authSubmit.textContent = "Create account";
+    authSwitchPrompt.textContent = "Already have an account?";
+    createAccountBtn.textContent = "Sign in";
+    createAccountBtn.classList.remove("is-hidden");
     resetLoginBtn.classList.remove("is-hidden");
     resetHint.classList.remove("is-hidden");
   } else {
     authMode = "signin";
-    authTitle.textContent = "Sign In";
-    authSubtitle.textContent = "Use your credentials to access your application tracker.";
+    authTitle.textContent = "Welcome back";
+    authSubtitle.textContent = "Sign in to continue tracking your applications.";
     confirmWrap.classList.add("is-hidden");
-    authSubmit.textContent = "Sign In";
+    authPassword.autocomplete = "current-password";
+    authSubmit.textContent = "Sign in";
+    authSwitchPrompt.textContent = "Don't have an account?";
+    createAccountBtn.textContent = "Create account";
     createAccountBtn.classList.remove("is-hidden");
     resetLoginBtn.classList.remove("is-hidden");
     resetHint.classList.remove("is-hidden");
   }
 }
 
-function handleResetLogin() {
-  // NOTE: the backend only supports one registered account and has no
-  // "delete account" endpoint yet, so this can't actually reset server-side
-  // state. It just clears the form and flips the UI back to sign-in mode.
-  // Wire this up once a real account-reset endpoint exists.
-  const ok = window.confirm("Reset the sign-in form? This does not delete the account on the server.");
-  if (!ok) return;
+async function handleResetLogin() {
+  clearAuthError();
+
+  const result = await openModal({
+    title: "Reset login",
+    message:
+      "Enter the current account password to remove it and create a new login.\n\n" +
+      "Leave the password blank only if force reset is enabled on the server.",
+    confirmLabel: "Reset account",
+    danger: true,
+    showInput: true,
+    inputLabel: "Current password",
+    inputType: "password",
+    inputPlaceholder: "Current password (optional if force reset)",
+    showCheckbox: true,
+    checkboxLabel: "Also delete all saved applications",
+    checkboxChecked: false,
+  });
+
+  if (!result || !result.confirmed) return;
+
+  await resetAccount(result.value || "", Boolean(result.checked));
+}
+
+async function resetAccount(password, clearApplications) {
+  let response;
+  try {
+    response = await fetch(`${API_BASE}/auth/reset-account`, {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        password: password || "",
+        clearApplications,
+        force: !password,
+      }),
+    });
+  } catch {
+    showAuthError("Could not reach the server. Please try again.");
+    return;
+  }
+
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    showAuthError(data.error || "Could not reset account.");
+    return;
+  }
 
   authForm.reset();
   clearAuthError();
-  setupAuthMode(false);
+  setupAuthMode(true);
+  showToast("Account removed — create a new login");
 }
 
 function showAuthError(message) {
@@ -413,15 +641,15 @@ async function handleAuthSubmit(event) {
 async function handleCreateAccountClick() {
   clearAuthError();
 
-  if (authMode !== "create") {
+  // Toggle between sign-in and create modes from the footer link.
+  if (authMode === "signin") {
     setupAuthMode(true);
+    authConfirm.focus();
+    return;
   }
 
-  const email = authEmail.value.trim().toLowerCase();
-  const password = authPassword.value;
-  const confirmPassword = authConfirm.value;
-
-  await createAccount(email, password, confirmPassword);
+  setupAuthMode(false);
+  authEmail.focus();
 }
 
 async function createAccount(email, password, confirmPassword) {
@@ -559,6 +787,32 @@ async function deleteApplication(id) {
   }
 }
 
+async function clearAllApplications() {
+  const response = await fetch(`${API_BASE}/applications`, {
+    method: "DELETE",
+    credentials: "same-origin",
+  });
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw new Error(data.error || "Could not clear applications.");
+  }
+  return response.json();
+}
+
+async function bulkApplications(items, { replaceAll = false } = {}) {
+  const response = await fetch(`${API_BASE}/applications/bulk`, {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ items, replaceAll }),
+  });
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw new Error(data.error || "Bulk save failed.");
+  }
+  return response.json();
+}
+
 function uid() {
   if (window.crypto && window.crypto.randomUUID) {
     return window.crypto.randomUUID();
@@ -673,7 +927,11 @@ function resetForm() {
 
 function formatDate(dateString) {
   if (!dateString) return "-";
-  const date = new Date(dateString);
+  // Date-only (YYYY-MM-DD) — parse as local calendar date to avoid UTC day shift.
+  const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateString));
+  const date = dateOnly
+    ? new Date(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3]))
+    : new Date(dateString);
   if (Number.isNaN(date.getTime())) return "-";
   return date.toLocaleDateString("en-GB");
 }
@@ -728,7 +986,7 @@ function renderTable() {
           <td>
             <div class="row-actions">
               <button class="row-btn" data-action="edit" data-id="${escapeHtml(item.id)}">Edit</button>
-              <button class="row-btn" data-action="delete" data-id="${escapeHtml(item.id)}">Delete</button>
+              <button class="row-btn row-btn--danger" data-action="delete" data-id="${escapeHtml(item.id)}">Delete</button>
             </div>
           </td>
         </tr>
@@ -757,9 +1015,29 @@ function renderKpis() {
     return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
   }).length;
 
-  const responseCount = applications.filter((item) => item.stage !== "application").length;
-  const responseRate = total ? `${Math.round((responseCount / total) * 100)}%` : "0%";
+  const responded = applications.filter((item) => {
+    if (item.status === "withdrawn") return false;
+    return item.stage !== "application" || item.status === "offer" || item.status === "rejected" || item.status === "in-progress";
+  }).length;
+  const responseRate = total ? `${Math.round((responded / total) * 100)}%` : "0%";
   const offerRate = total ? `${Math.round((offers / total) * 100)}%` : "0%";
+
+  const cvOfferCounts = {};
+  const cvTotals = {};
+  applications.forEach((item) => {
+    cvTotals[item.cvUsed] = (cvTotals[item.cvUsed] || 0) + 1;
+    if (item.status === "offer") {
+      cvOfferCounts[item.cvUsed] = (cvOfferCounts[item.cvUsed] || 0) + 1;
+    }
+  });
+  const bestCv = Object.keys(cvTotals).sort((a, b) => {
+    const rateA = (cvOfferCounts[a] || 0) / cvTotals[a];
+    const rateB = (cvOfferCounts[b] || 0) / cvTotals[b];
+    return rateB - rateA || cvTotals[b] - cvTotals[a];
+  })[0];
+  const bestCvLabel = bestCv
+    ? `${bestCv} (${Math.round(((cvOfferCounts[bestCv] || 0) / cvTotals[bestCv]) * 100)}% offers)`
+    : "-";
 
   kpiGrid.innerHTML = [
     metricCard("Total Applications", total),
@@ -769,6 +1047,7 @@ function renderKpis() {
     metricCard("Rejections", rejected),
     metricCard("Response Rate", responseRate),
     metricCard("Offer Rate", offerRate),
+    metricCard("Best CV (offer rate)", bestCvLabel),
   ].join("");
 }
 
@@ -838,18 +1117,27 @@ function renderAnalytics() {
   renderKpis();
 
   const rejectionData = {};
-  const cvData = {};
 
   applications.forEach((item) => {
     if (item.status === "rejected") {
       const key = item.rejectionStage || item.stage || "unknown";
       rejectionData[key] = (rejectionData[key] || 0) + 1;
     }
-    cvData[item.cvUsed] = (cvData[item.cvUsed] || 0) + 1;
   });
 
   renderBarChart(rejectionChart, rejectionData, true);
-  renderBarChart(cvChart, cvData);
+
+  const cvPerf = {};
+  const cvTotals = {};
+  const cvOffers = {};
+  applications.forEach((item) => {
+    cvTotals[item.cvUsed] = (cvTotals[item.cvUsed] || 0) + 1;
+    if (item.status === "offer") cvOffers[item.cvUsed] = (cvOffers[item.cvUsed] || 0) + 1;
+  });
+  Object.keys(cvTotals).forEach((key) => {
+    cvPerf[`${key} (${cvOffers[key] || 0} offers / ${cvTotals[key]})`] = cvTotals[key];
+  });
+  renderBarChart(cvChart, cvPerf);
   renderTrend();
 }
 
