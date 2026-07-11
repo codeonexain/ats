@@ -73,26 +73,37 @@
   </section>
 
   <div id="appRoot" class="is-hidden">
+  <div class="app-shell">
 
-  <header class="page-header">
-    <div>
-      <p class="eyebrow">Personal Job Ops</p>
-      <h1>Application Tracker</h1>
-      <p class="subtitle">Track every application, stage, rejection reason, CV version, and hiring funnel performance in one place.</p>
+  <header class="topbar">
+    <div class="topbar__brand">
+      <span class="topbar__mark" aria-hidden="true">ATS</span>
+      <div class="topbar__titles">
+        <p class="eyebrow">Job search ops</p>
+        <h1>Application Tracker</h1>
+      </div>
     </div>
-    <div class="header-actions">
-      <button id="logoutBtn" class="btn btn--ghost" type="button">Log Out</button>
-      <button id="exportBtn" class="btn btn--ghost" type="button">Export JSON</button>
-      <label class="btn btn--ghost file-btn" for="importFile">Import JSON</label>
-      <input id="importFile" type="file" accept="application/json" hidden />
-      <button id="sampleBtn" class="btn btn--secondary" type="button">Load Sample Data</button>
+    <div class="topbar__meta">
+      <span id="userEmailLabel" class="user-chip" hidden></span>
+      <div class="topbar__actions">
+        <button id="exportBtn" class="btn btn--ghost btn--sm" type="button">Export</button>
+        <label class="btn btn--ghost btn--sm file-btn" for="importFile">Import</label>
+        <input id="importFile" type="file" accept="application/json" hidden />
+        <button id="sampleBtn" class="btn btn--ghost btn--sm" type="button">Sample</button>
+        <button id="logoutBtn" class="btn btn--primary btn--sm" type="button">Log out</button>
+      </div>
     </div>
   </header>
+
+  <p class="page-lead">Track applications, interview stages, CV versions, and funnel performance in one place.</p>
 
   <main class="layout">
     <section class="card form-card">
       <div class="card-head">
-        <h2>Add / Update Application</h2>
+        <div>
+          <p class="card-kicker">Workspace</p>
+          <h2>Add / update application</h2>
+        </div>
         <p>Log a new role or edit an existing one.</p>
       </div>
 
@@ -101,22 +112,22 @@
 
         <div class="form-grid">
           <label>
-            Company Name
+            Company name
             <input id="company" name="company" required placeholder="Example: Hey Holy" />
           </label>
 
           <label>
-            Job Position
+            Job position
             <input id="position" name="position" required placeholder="Customer Success Team Lead" />
           </label>
 
           <label>
-            Date Applied
+            Date applied
             <input id="appliedDate" name="appliedDate" type="date" required />
           </label>
 
           <label>
-            Current Status
+            Current status
             <select id="status" name="status" required>
               <option value="applied">Applied</option>
               <option value="in-progress">In Progress</option>
@@ -127,7 +138,7 @@
           </label>
 
           <label>
-            Current Stage
+            Current stage
             <select id="stage" name="stage" required>
               <option value="application">Application Submitted</option>
               <option value="screening">CV Screening</option>
@@ -141,7 +152,7 @@
           </label>
 
           <label>
-            CV Used
+            CV used
             <select id="cvUsed" name="cvUsed" required>
               <option value="cv-en.html">cv-en.html</option>
               <option value="cv-de.html">cv-de.html</option>
@@ -161,10 +172,25 @@
           </label>
 
           <label>
-            Salary Range (Optional)
+            Salary range <span class="optional">(optional)</span>
             <input id="salaryRange" name="salaryRange" placeholder="Example: 58k-68k EUR" />
           </label>
+
+          <label>
+            Job URL <span class="optional">(optional)</span>
+            <input id="jobUrl" name="jobUrl" type="url" placeholder="https://..." />
+          </label>
+
+          <label>
+            Recruiter / HM <span class="optional">(optional)</span>
+            <input id="contactName" name="contactName" placeholder="Name or email" />
+          </label>
         </div>
+
+        <label>
+          Last touch note <span class="optional">(optional)</span>
+          <input id="lastTouchNote" name="lastTouchNote" placeholder="e.g. Followed up on LinkedIn · waiting on feedback" />
+        </label>
 
         <label>
           Notes
@@ -173,7 +199,7 @@
 
         <div id="rejectionFields" class="rejection-block is-hidden">
           <label>
-            Rejection Stage
+            Rejection stage
             <select id="rejectionStage" name="rejectionStage">
               <option value="">Select stage</option>
               <option value="screening">CV Screening</option>
@@ -184,39 +210,47 @@
             </select>
           </label>
           <label>
-            Rejection Reason
+            Rejection reason
             <textarea id="rejectionReason" name="rejectionReason" rows="2" placeholder="Reason from recruiter or your own analysis"></textarea>
           </label>
         </div>
 
         <div class="form-actions">
-          <button class="btn btn--primary" type="submit">Save Application</button>
-          <button id="resetBtn" class="btn btn--ghost" type="button">Reset Form</button>
+          <button class="btn btn--primary" type="submit">Save application</button>
+          <button id="resetBtn" class="btn btn--ghost" type="button">Reset form</button>
         </div>
       </form>
     </section>
 
     <section class="card analytics-card">
       <div class="card-head">
-        <h2>Analytics</h2>
+        <div>
+          <p class="card-kicker">Insights</p>
+          <h2>Analytics</h2>
+        </div>
         <p>Funnel health and CV performance.</p>
       </div>
 
       <div class="kpi-grid" id="kpiGrid"></div>
 
       <div class="analytics-grid">
+        <article class="panel panel--wide">
+          <h3>Funnel conversion <span class="panel-note">Reach % and step conversion</span></h3>
+          <div id="funnelChart" class="funnel-chart"></div>
+        </article>
+
         <article class="panel">
-          <h3>Rejections by Stage</h3>
+          <h3>Rejections by stage</h3>
           <div id="rejectionChart" class="bar-chart"></div>
         </article>
 
         <article class="panel">
-          <h3>Applications by CV</h3>
-          <div id="cvChart" class="bar-chart"></div>
+          <h3>CV outcome rates</h3>
+          <div id="cvChart" class="cv-outcomes"></div>
         </article>
 
         <article class="panel panel--wide">
-          <h3>Monthly Trend (Last 6 Months)</h3>
+          <h3>Monthly trend <span class="panel-note">Last 6 months</span></h3>
           <div id="trendChart" class="line-chart"></div>
         </article>
       </div>
@@ -225,7 +259,10 @@
 
   <section class="card list-card">
     <div class="card-head">
-      <h2>Applications</h2>
+      <div>
+        <p class="card-kicker">Pipeline</p>
+        <h2>Applications</h2>
+      </div>
       <p>Search, filter, edit, and delete records.</p>
     </div>
 
@@ -260,7 +297,7 @@
           <option value="other">Other</option>
         </select>
       </label>
-      <button id="clearDataBtn" class="btn btn--danger" type="button">Clear All Data</button>
+      <button id="clearDataBtn" class="btn btn--danger btn--sm" type="button">Clear all</button>
     </div>
 
     <div class="table-wrap">
@@ -273,8 +310,8 @@
             <th>Status</th>
             <th>Stage</th>
             <th>CV</th>
-            <th>Source</th>
-            <th>Rejection</th>
+            <th>Contact</th>
+            <th>Last touch</th>
             <th>Actions</th>
           </tr>
         </thead>
@@ -283,6 +320,7 @@
     </div>
   </section>
 
+  </div>
   </div>
 
   <div id="modalRoot" class="modal is-hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">

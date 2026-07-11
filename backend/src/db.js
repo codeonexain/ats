@@ -32,24 +32,41 @@ db.exec(`
     notes TEXT,
     rejection_stage TEXT,
     rejection_reason TEXT,
+    job_url TEXT DEFAULT '',
+    contact_name TEXT DEFAULT '',
+    last_touch_note TEXT DEFAULT '',
+    stage_entered_at TEXT,
     updated_at TEXT NOT NULL
   );
 `);
 
-// Migrate single-account databases: add the owner column and assign existing
-// rows to the account that was registered back when only one could exist.
-const hasUserEmail = db
-  .prepare("PRAGMA table_info(applications)")
-  .all()
-  .some((column) => column.name === "user_email");
-
-if (!hasUserEmail) {
-  db.exec("ALTER TABLE applications ADD COLUMN user_email TEXT NOT NULL DEFAULT ''");
-  const owner = db.prepare("SELECT email FROM auth LIMIT 1").get();
-  if (owner) {
-    db.prepare("UPDATE applications SET user_email = ?").run(owner.email);
+function ensureColumn(table, column, definition) {
+  const columns = db.prepare(`PRAGMA table_info(${table})`).all();
+  if (!columns.some((entry) => entry.name === column)) {
+    db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
   }
 }
+
+ensureColumn("applications", "user_email", "TEXT NOT NULL DEFAULT ''");
+ensureColumn("applications", "job_url", "TEXT DEFAULT ''");
+ensureColumn("applications", "contact_name", "TEXT DEFAULT ''");
+ensureColumn("applications", "last_touch_note", "TEXT DEFAULT ''");
+ensureColumn("applications", "stage_entered_at", "TEXT");
+
+// Assign orphaned rows (pre-multi-account) to the first registered user.
+const owner = db.prepare("SELECT email FROM auth LIMIT 1").get();
+if (owner) {
+  db.prepare(
+    "UPDATE applications SET user_email = ? WHERE user_email = '' OR user_email IS NULL"
+  ).run(owner.email);
+}
+
+// Backfill stage_entered_at for existing rows.
+db.prepare(
+  `UPDATE applications
+   SET stage_entered_at = COALESCE(NULLIF(stage_entered_at, ''), NULLIF(applied_date, ''), updated_at)
+   WHERE stage_entered_at IS NULL OR stage_entered_at = ''`
+).run();
 
 db.exec("CREATE INDEX IF NOT EXISTS idx_applications_user ON applications (user_email)");
 

@@ -21,6 +21,9 @@ const resetLoginBtn = document.getElementById("resetLoginBtn");
 const resetHint = document.getElementById("resetHint");
 const authSwitchPrompt = document.getElementById("authSwitchPrompt");
 const logoutBtn = document.getElementById("logoutBtn");
+const userEmailLabel = document.getElementById("userEmailLabel");
+
+let currentUserEmail = null;
 
 const form = document.getElementById("applicationForm");
 const applicationId = document.getElementById("applicationId");
@@ -33,6 +36,9 @@ const cvUsedInput = document.getElementById("cvUsed");
 const sourceInput = document.getElementById("source");
 const salaryRangeInput = document.getElementById("salaryRange");
 const notesInput = document.getElementById("notes");
+const jobUrlInput = document.getElementById("jobUrl");
+const contactNameInput = document.getElementById("contactName");
+const lastTouchNoteInput = document.getElementById("lastTouchNote");
 const rejectionFields = document.getElementById("rejectionFields");
 const rejectionStageInput = document.getElementById("rejectionStage");
 const rejectionReasonInput = document.getElementById("rejectionReason");
@@ -45,6 +51,7 @@ const applicationsTable = document.getElementById("applicationsTable");
 const kpiGrid = document.getElementById("kpiGrid");
 const rejectionChart = document.getElementById("rejectionChart");
 const cvChart = document.getElementById("cvChart");
+const funnelChart = document.getElementById("funnelChart");
 const trendChart = document.getElementById("trendChart");
 
 const resetBtn = document.getElementById("resetBtn");
@@ -220,6 +227,7 @@ async function boot() {
   authGate.classList.remove("is-hidden");
 
   const session = await fetchSession();
+  currentUserEmail = session.email || null;
 
   if (session.email) {
     unlockApp();
@@ -324,6 +332,9 @@ async function initApp() {
       sourceInput.value = app.source;
       salaryRangeInput.value = app.salaryRange || "";
       notesInput.value = app.notes || "";
+      if (jobUrlInput) jobUrlInput.value = app.jobUrl || "";
+      if (contactNameInput) contactNameInput.value = app.contactName || "";
+      if (lastTouchNoteInput) lastTouchNoteInput.value = app.lastTouchNote || "";
       rejectionStageInput.value = app.rejectionStage || "";
       rejectionReasonInput.value = app.rejectionReason || "";
       toggleRejectionFields();
@@ -701,6 +712,7 @@ async function createAccount(email, password, confirmPassword) {
     return;
   }
 
+  currentUserEmail = email;
   unlockApp();
   initApp();
 }
@@ -734,6 +746,7 @@ async function signIn(email, password) {
     return;
   }
 
+  currentUserEmail = email;
   unlockApp();
   initApp();
 }
@@ -742,6 +755,14 @@ function unlockApp() {
   authGate.classList.add("is-hidden");
   appRoot.classList.remove("is-hidden");
   document.body.classList.remove("auth-locked");
+  if (userEmailLabel) {
+    if (currentUserEmail) {
+      userEmailLabel.textContent = currentUserEmail;
+      userEmailLabel.hidden = false;
+    } else {
+      userEmailLabel.hidden = true;
+    }
+  }
 }
 
 // Applications now live in the backend (SQLite via /api/applications) —
@@ -843,6 +864,9 @@ function normalizePayload(formData) {
     source: String(formData.get("source") || "other"),
     salaryRange: String(formData.get("salaryRange") || "").trim(),
     notes: String(formData.get("notes") || "").trim(),
+    jobUrl: String(formData.get("jobUrl") || "").trim(),
+    contactName: String(formData.get("contactName") || "").trim(),
+    lastTouchNote: String(formData.get("lastTouchNote") || "").trim(),
     rejectionStage: isRejected ? String(formData.get("rejectionStage") || "") : "",
     rejectionReason: isRejected ? String(formData.get("rejectionReason") || "").trim() : "",
     updatedAt: new Date().toISOString(),
@@ -864,6 +888,10 @@ function normalizeImportedEntry(raw) {
     source: String(entry.source || "other"),
     salaryRange: String(entry.salaryRange || "").trim(),
     notes: String(entry.notes || "").trim(),
+    jobUrl: String(entry.jobUrl || "").trim(),
+    contactName: String(entry.contactName || "").trim(),
+    lastTouchNote: String(entry.lastTouchNote || "").trim(),
+    stageEnteredAt: String(entry.stageEnteredAt || entry.appliedDate || ""),
     rejectionStage: status === "rejected" ? String(entry.rejectionStage || "") : "",
     rejectionReason: status === "rejected" ? String(entry.rejectionReason || "").trim() : "",
     updatedAt: String(entry.updatedAt || new Date().toISOString()),
@@ -930,6 +958,9 @@ function resetForm() {
   stageInput.value = "application";
   sourceInput.value = "linkedin";
   cvUsedInput.value = "cv-team-lead.html";
+  if (jobUrlInput) jobUrlInput.value = "";
+  if (contactNameInput) contactNameInput.value = "";
+  if (lastTouchNoteInput) lastTouchNoteInput.value = "";
   toggleRejectionFields();
 }
 
@@ -961,10 +992,63 @@ function filteredApplications() {
       if (cvFilter !== "all" && item.cvUsed !== cvFilter) return false;
       if (!search) return true;
 
-      const haystack = `${item.company} ${item.position}`.toLowerCase();
+      const haystack = `${item.company} ${item.position} ${item.contactName || ""} ${item.lastTouchNote || ""}`.toLowerCase();
       return haystack.includes(search);
     })
     .sort((a, b) => new Date(b.appliedDate) - new Date(a.appliedDate));
+}
+
+const FUNNEL_STAGES = [
+  "application",
+  "screening",
+  "hr-interview",
+  "hiring-manager",
+  "case-study",
+  "final-interview",
+  "offer",
+];
+
+function stageIndex(stage) {
+  const index = FUNNEL_STAGES.indexOf(String(stage || ""));
+  return index >= 0 ? index : 0;
+}
+
+function maxStageReached(item) {
+  if (item.status === "offer") return stageIndex("offer");
+  const current = stageIndex(item.stage);
+  const rejectedAt = item.status === "rejected" ? stageIndex(item.rejectionStage || item.stage) : -1;
+  return Math.max(current, rejectedAt);
+}
+
+function parseFlexibleDate(value) {
+  if (!value) return null;
+  const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value));
+  if (dateOnly) {
+    return new Date(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3]));
+  }
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+function daysBetween(start, end) {
+  if (!start || !end) return null;
+  const ms = end.getTime() - start.getTime();
+  if (ms < 0) return null;
+  return Math.round(ms / (1000 * 60 * 60 * 24));
+}
+
+function median(values) {
+  if (!values.length) return null;
+  const sorted = values.slice().sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 0
+    ? Math.round((sorted[mid - 1] + sorted[mid]) / 2)
+    : sorted[mid];
+}
+
+function cvPreviewHref(cvUsed) {
+  if (!cvUsed || cvUsed === "other") return null;
+  return `CVs/${encodeURIComponent(cvUsed)}`;
 }
 
 function renderTable() {
@@ -977,20 +1061,36 @@ function renderTable() {
 
   applicationsTable.innerHTML = rows
     .map((item) => {
-      const rejectionText = item.status === "rejected"
-        ? `${toLabel(item.rejectionStage || "unknown")}: ${item.rejectionReason || "No reason provided"}`
-        : "-";
+      const preview = cvPreviewHref(item.cvUsed);
+      const cvCell = preview
+        ? `<a class="table-link" href="${escapeHtml(preview)}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.cvUsed)}</a>`
+        : escapeHtml(item.cvUsed || "-");
+
+      const jobLink = item.jobUrl
+        ? `<a class="table-link" href="${escapeHtml(item.jobUrl)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(item.jobUrl)}">Open</a>`
+        : "";
+
+      const contact = item.contactName
+        ? escapeHtml(item.contactName)
+        : "<span class=\"muted\">-</span>";
+
+      const touch = item.lastTouchNote
+        ? escapeHtml(item.lastTouchNote)
+        : "<span class=\"muted\">-</span>";
 
       return `
         <tr>
-          <td><strong>${escapeHtml(item.company)}</strong></td>
+          <td>
+            <strong>${escapeHtml(item.company)}</strong>
+            ${jobLink ? `<div class="cell-sub">${jobLink}</div>` : ""}
+          </td>
           <td>${escapeHtml(item.position)}</td>
           <td>${formatDate(item.appliedDate)}</td>
           <td><span class="status-pill status-pill--${escapeHtml(item.status)}">${toLabel(item.status)}</span></td>
           <td>${escapeHtml(toLabel(item.stage))}</td>
-          <td>${escapeHtml(item.cvUsed)}</td>
-          <td>${escapeHtml(toLabel(item.source))}</td>
-          <td>${escapeHtml(rejectionText)}</td>
+          <td>${cvCell}</td>
+          <td>${contact}</td>
+          <td class="touch-cell">${touch}</td>
           <td>
             <div class="row-actions">
               <button class="row-btn" data-action="edit" data-id="${escapeHtml(item.id)}">Edit</button>
@@ -1018,34 +1118,23 @@ function renderKpis() {
   const offers = applications.filter((item) => item.status === "offer").length;
   const active = applications.filter((item) => item.status === "applied" || item.status === "in-progress").length;
   const thisMonth = applications.filter((item) => {
-    const d = new Date(item.appliedDate);
+    const d = parseFlexibleDate(item.appliedDate);
+    if (!d) return false;
     const now = new Date();
     return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
   }).length;
 
-  const responded = applications.filter((item) => {
-    if (item.status === "withdrawn") return false;
-    return item.stage !== "application" || item.status === "offer" || item.status === "rejected" || item.status === "in-progress";
-  }).length;
-  const responseRate = total ? `${Math.round((responded / total) * 100)}%` : "0%";
+  const screeningReached = applications.filter((item) => maxStageReached(item) >= stageIndex("screening")).length;
+  const responseRate = total ? `${Math.round((screeningReached / total) * 100)}%` : "0%";
   const offerRate = total ? `${Math.round((offers / total) * 100)}%` : "0%";
 
-  const cvOfferCounts = {};
-  const cvTotals = {};
-  applications.forEach((item) => {
-    cvTotals[item.cvUsed] = (cvTotals[item.cvUsed] || 0) + 1;
-    if (item.status === "offer") {
-      cvOfferCounts[item.cvUsed] = (cvOfferCounts[item.cvUsed] || 0) + 1;
-    }
-  });
-  const bestCv = Object.keys(cvTotals).sort((a, b) => {
-    const rateA = (cvOfferCounts[a] || 0) / cvTotals[a];
-    const rateB = (cvOfferCounts[b] || 0) / cvTotals[b];
-    return rateB - rateA || cvTotals[b] - cvTotals[a];
-  })[0];
-  const bestCvLabel = bestCv
-    ? `${bestCv} (${Math.round(((cvOfferCounts[bestCv] || 0) / cvTotals[bestCv]) * 100)}% offers)`
-    : "-";
+  const now = new Date();
+  const daysInStage = applications
+    .filter((item) => item.status === "applied" || item.status === "in-progress")
+    .map((item) => daysBetween(parseFlexibleDate(item.stageEnteredAt || item.appliedDate), now))
+    .filter((value) => value !== null);
+  const medianDays = median(daysInStage);
+  const medianLabel = medianDays === null ? "-" : `${medianDays}d`;
 
   kpiGrid.innerHTML = [
     metricCard("Total Applications", total),
@@ -1055,7 +1144,7 @@ function renderKpis() {
     metricCard("Rejections", rejected),
     metricCard("Response Rate", responseRate),
     metricCard("Offer Rate", offerRate),
-    metricCard("Best CV (offer rate)", bestCvLabel),
+    metricCard("Median days in stage", medianLabel),
   ].join("");
 }
 
@@ -1085,6 +1174,95 @@ function renderBarChart(target, data, altColor = false) {
     .join("");
 }
 
+function renderFunnel() {
+  if (!funnelChart) return;
+
+  const total = applications.length;
+  if (!total) {
+    funnelChart.innerHTML = '<p class="empty-state">No data yet.</p>';
+    return;
+  }
+
+  const reached = FUNNEL_STAGES.map((stage) =>
+    applications.filter((item) => maxStageReached(item) >= stageIndex(stage)).length
+  );
+
+  funnelChart.innerHTML = FUNNEL_STAGES.map((stage, index) => {
+    const count = reached[index];
+    const reachPct = Math.round((count / total) * 100);
+    const prev = index === 0 ? total : reached[index - 1];
+    const stepPct = prev ? Math.round((count / prev) * 100) : 0;
+    const width = Math.max(8, Math.round((count / total) * 100));
+
+    return `
+      <div class="funnel-row">
+        <div class="funnel-row__label">${escapeHtml(toLabel(stage))}</div>
+        <div class="funnel-row__track">
+          <div class="funnel-row__fill" style="width:${width}%"></div>
+        </div>
+        <div class="funnel-row__meta">
+          <strong>${count}</strong>
+          <span>${reachPct}% reach</span>
+          <span>${index === 0 ? "—" : `${stepPct}% from prior`}</span>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function renderCvOutcomes() {
+  if (!cvChart) return;
+
+  const stats = {};
+  applications.forEach((item) => {
+    const key = item.cvUsed || "other";
+    if (!stats[key]) stats[key] = { total: 0, offers: 0, rejects: 0 };
+    stats[key].total += 1;
+    if (item.status === "offer") stats[key].offers += 1;
+    if (item.status === "rejected") stats[key].rejects += 1;
+  });
+
+  const keys = Object.keys(stats);
+  if (!keys.length) {
+    cvChart.innerHTML = '<p class="empty-state">No data yet.</p>';
+    return;
+  }
+
+  cvChart.innerHTML = keys
+    .sort((a, b) => {
+      const offerA = stats[a].offers / stats[a].total;
+      const offerB = stats[b].offers / stats[b].total;
+      return offerB - offerA || stats[b].total - stats[a].total;
+    })
+    .map((key) => {
+      const { total, offers, rejects } = stats[key];
+      const offerRate = Math.round((offers / total) * 100);
+      const rejectRate = Math.round((rejects / total) * 100);
+      const preview = cvPreviewHref(key);
+      const title = preview
+        ? `<a class="table-link" href="${escapeHtml(preview)}" target="_blank" rel="noopener noreferrer">${escapeHtml(key)}</a>`
+        : escapeHtml(key);
+
+      return `
+        <article class="cv-outcome">
+          <div class="cv-outcome__head">
+            <strong>${title}</strong>
+            <span>${total} apps</span>
+          </div>
+          <div class="cv-outcome__rates">
+            <span class="rate rate--ok">${offerRate}% offer</span>
+            <span class="rate rate--bad">${rejectRate}% reject</span>
+          </div>
+          <div class="cv-outcome__bars" aria-hidden="true">
+            <span class="rate-bar rate-bar--ok" style="width:${offerRate}%"></span>
+            <span class="rate-bar rate-bar--bad" style="width:${rejectRate}%"></span>
+          </div>
+        </article>
+      `;
+    })
+    .join("");
+}
+
 function renderTrend() {
   const now = new Date();
   const buckets = [];
@@ -1097,9 +1275,8 @@ function renderTrend() {
   }
 
   applications.forEach((item) => {
-    if (!item.appliedDate) return;
-    const d = new Date(item.appliedDate);
-    if (Number.isNaN(d.getTime())) return;
+    const d = parseFlexibleDate(item.appliedDate);
+    if (!d) return;
     const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
     const bucket = buckets.find((entry) => entry.key === key);
     if (bucket) bucket.count += 1;
@@ -1125,7 +1302,6 @@ function renderAnalytics() {
   renderKpis();
 
   const rejectionData = {};
-
   applications.forEach((item) => {
     if (item.status === "rejected") {
       const key = item.rejectionStage || item.stage || "unknown";
@@ -1134,18 +1310,8 @@ function renderAnalytics() {
   });
 
   renderBarChart(rejectionChart, rejectionData, true);
-
-  const cvPerf = {};
-  const cvTotals = {};
-  const cvOffers = {};
-  applications.forEach((item) => {
-    cvTotals[item.cvUsed] = (cvTotals[item.cvUsed] || 0) + 1;
-    if (item.status === "offer") cvOffers[item.cvUsed] = (cvOffers[item.cvUsed] || 0) + 1;
-  });
-  Object.keys(cvTotals).forEach((key) => {
-    cvPerf[`${key} (${cvOffers[key] || 0} offers / ${cvTotals[key]})`] = cvTotals[key];
-  });
-  renderBarChart(cvChart, cvPerf);
+  renderFunnel();
+  renderCvOutcomes();
   renderTrend();
 }
 

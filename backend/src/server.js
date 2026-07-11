@@ -71,6 +71,10 @@ function rowToApplication(row) {
     notes: row.notes,
     rejectionStage: row.rejection_stage,
     rejectionReason: row.rejection_reason,
+    jobUrl: row.job_url || "",
+    contactName: row.contact_name || "",
+    lastTouchNote: row.last_touch_note || "",
+    stageEnteredAt: row.stage_entered_at || row.applied_date || row.updated_at || "",
     updatedAt: row.updated_at,
   };
 }
@@ -136,6 +140,9 @@ function normalizeApplicationInput(body, existing) {
     rejectionReason: isRejected
       ? String(body.rejectionReason ?? base.rejection_reason ?? "").trim()
       : "",
+    jobUrl: String(body.jobUrl ?? base.job_url ?? "").trim(),
+    contactName: String(body.contactName ?? base.contact_name ?? "").trim(),
+    lastTouchNote: String(body.lastTouchNote ?? base.last_touch_note ?? "").trim(),
   };
 }
 
@@ -296,12 +303,15 @@ app.post("/api/applications", requireUser, (req, res) => {
   const fields = normalizeApplicationInput(body);
   const id = body.id ? String(body.id) : crypto.randomUUID();
   const updatedAt = new Date().toISOString();
+  const stageEnteredAt = body.stageEnteredAt
+    ? String(body.stageEnteredAt)
+    : fields.appliedDate || updatedAt;
 
   try {
     db.prepare(
       `INSERT INTO applications
-        (id, user_email, company, position, applied_date, status, stage, cv_used, source, salary_range, notes, rejection_stage, rejection_reason, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        (id, user_email, company, position, applied_date, status, stage, cv_used, source, salary_range, notes, rejection_stage, rejection_reason, job_url, contact_name, last_touch_note, stage_entered_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     ).run(
       id,
       req.userEmail,
@@ -316,6 +326,10 @@ app.post("/api/applications", requireUser, (req, res) => {
       fields.notes,
       fields.rejectionStage,
       fields.rejectionReason,
+      fields.jobUrl,
+      fields.contactName,
+      fields.lastTouchNote,
+      stageEnteredAt,
       updatedAt
     );
   } catch (err) {
@@ -355,12 +369,18 @@ app.put("/api/applications/:id", requireUser, (req, res) => {
 
   const fields = normalizeApplicationInput(body, existing);
   const updatedAt = new Date().toISOString();
+  const stageChanged = fields.stage !== existing.stage;
+  const stageEnteredAt = stageChanged
+    ? updatedAt
+    : existing.stage_entered_at || fields.appliedDate || updatedAt;
 
   db.prepare(
     `UPDATE applications SET
       company = ?, position = ?, applied_date = ?, status = ?, stage = ?,
       cv_used = ?, source = ?, salary_range = ?, notes = ?,
-      rejection_stage = ?, rejection_reason = ?, updated_at = ?
+      rejection_stage = ?, rejection_reason = ?,
+      job_url = ?, contact_name = ?, last_touch_note = ?,
+      stage_entered_at = ?, updated_at = ?
      WHERE id = ? AND user_email = ?`
   ).run(
     fields.company,
@@ -374,6 +394,10 @@ app.put("/api/applications/:id", requireUser, (req, res) => {
     fields.notes,
     fields.rejectionStage,
     fields.rejectionReason,
+    fields.jobUrl,
+    fields.contactName,
+    fields.lastTouchNote,
+    stageEnteredAt,
     updatedAt,
     id,
     req.userEmail
@@ -423,17 +447,19 @@ app.post("/api/applications/bulk", requireUser, (req, res) => {
 
   const insert = db.prepare(
     `INSERT INTO applications
-      (id, user_email, company, position, applied_date, status, stage, cv_used, source, salary_range, notes, rejection_stage, rejection_reason, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      (id, user_email, company, position, applied_date, status, stage, cv_used, source, salary_range, notes, rejection_stage, rejection_reason, job_url, contact_name, last_touch_note, stage_entered_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   );
   const update = db.prepare(
     `UPDATE applications SET
       company = ?, position = ?, applied_date = ?, status = ?, stage = ?,
       cv_used = ?, source = ?, salary_range = ?, notes = ?,
-      rejection_stage = ?, rejection_reason = ?, updated_at = ?
+      rejection_stage = ?, rejection_reason = ?,
+      job_url = ?, contact_name = ?, last_touch_note = ?,
+      stage_entered_at = ?, updated_at = ?
      WHERE id = ? AND user_email = ?`
   );
-  const select = db.prepare("SELECT id FROM applications WHERE id = ? AND user_email = ?");
+  const select = db.prepare("SELECT id, stage, stage_entered_at FROM applications WHERE id = ? AND user_email = ?");
 
   const run = db.transaction(() => {
     if (replaceAll) {
@@ -448,6 +474,11 @@ app.post("/api/applications/bulk", requireUser, (req, res) => {
       const id = raw.id ? String(raw.id) : crypto.randomUUID();
       const updatedAt = String(raw.updatedAt || new Date().toISOString());
       const exists = select.get(id, req.userEmail);
+      const stageEnteredAt = raw.stageEnteredAt
+        ? String(raw.stageEnteredAt)
+        : exists && exists.stage === fields.stage
+          ? exists.stage_entered_at || fields.appliedDate || updatedAt
+          : fields.appliedDate || updatedAt;
 
       if (exists && !replaceAll) {
         update.run(
@@ -462,6 +493,10 @@ app.post("/api/applications/bulk", requireUser, (req, res) => {
           fields.notes,
           fields.rejectionStage,
           fields.rejectionReason,
+          fields.jobUrl,
+          fields.contactName,
+          fields.lastTouchNote,
+          stageEnteredAt,
           updatedAt,
           id,
           req.userEmail
@@ -482,6 +517,10 @@ app.post("/api/applications/bulk", requireUser, (req, res) => {
           fields.notes,
           fields.rejectionStage,
           fields.rejectionReason,
+          fields.jobUrl,
+          fields.contactName,
+          fields.lastTouchNote,
+          stageEnteredAt,
           updatedAt
         );
         added += 1;
