@@ -17,30 +17,58 @@
 
   <section id="authGate" class="auth-gate">
     <div class="auth-card">
-      <p class="eyebrow">Private ATS</p>
-      <h1 id="authTitle">Sign In</h1>
-      <p id="authSubtitle" class="subtitle">Use your credentials to access your application tracker.</p>
-      <form id="authForm" class="auth-form">
-        <label>
-          Email
-          <input id="authEmail" type="email" required placeholder="you@example.com" />
-        </label>
-        <label>
-          Password
-          <input id="authPassword" type="password" required minlength="6" placeholder="Enter password" />
-        </label>
-        <label id="confirmWrap" class="is-hidden">
-          Confirm Password
-          <input id="authConfirm" type="password" minlength="6" placeholder="Confirm password" />
-        </label>
-        <p id="authError" class="auth-error is-hidden"></p>
-        <div class="auth-actions">
-          <button id="authSubmit" class="btn btn--primary" type="submit">Sign In</button>
-          <button id="createAccountBtn" class="btn btn--secondary" type="button">Create Account</button>
-          <button id="resetLoginBtn" class="btn btn--ghost" type="button">Reset Login</button>
+      <header class="auth-header">
+        <div class="auth-mark" aria-hidden="true">ATS</div>
+        <p class="auth-product">Application Tracker</p>
+        <p class="auth-tagline">Private job-search ops</p>
+      </header>
+
+      <div class="auth-intro">
+        <h1 id="authTitle">Welcome back</h1>
+        <p id="authSubtitle" class="auth-subtitle">Sign in to continue tracking your applications.</p>
+      </div>
+
+      <form id="authForm" class="auth-form" novalidate>
+        <div class="auth-field">
+          <label for="authEmail">Email</label>
+          <input id="authEmail" type="email" required autocomplete="username" placeholder="you@example.com" />
         </div>
-        <p id="resetHint" class="reset-hint">Use Reset Login if you want to create a new email/password on this browser.</p>
+
+        <div class="auth-field">
+          <label for="authPassword">Password</label>
+          <div class="password-field">
+            <input id="authPassword" type="password" required minlength="6" autocomplete="current-password" placeholder="Enter your password" />
+            <button type="button" class="password-toggle" data-password-toggle="authPassword" aria-label="Show password" title="Show password">
+              <svg class="icon-eye" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5c-5 0-9.3 3.1-11 7 1.7 3.9 6 7 11 7s9.3-3.1 11-7c-1.7-3.9-6-7-11-7zm0 12a5 5 0 1 1 0-10 5 5 0 0 1 0 10zm0-8a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>
+              <svg class="icon-eye-off is-hidden" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.1 2.3 1.7 3.7l3.1 3.1C3 8.1 1.5 9.9.9 12c1.7 3.9 6 7 11.1 7 2.1 0 4.1-.5 5.8-1.3l3.2 3.2 1.4-1.4L3.1 2.3zM12 17c-3.9 0-7.2-2.2-8.8-5 .7-1.4 1.9-2.7 3.3-3.6l1.7 1.7A5 5 0 0 0 12 17zm0-10c3.9 0 7.2 2.2 8.8 5-.5 1-1.2 1.9-2.1 2.7l-1.5-1.5c.5-.7.8-1.4.8-2.2a5 5 0 0 0-5-5c-.8 0-1.5.3-2.2.8L9.3 5.8C10.1 5.3 11 5 12 5z"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div id="confirmWrap" class="auth-field is-hidden">
+          <label for="authConfirm">Confirm password</label>
+          <div class="password-field">
+            <input id="authConfirm" type="password" minlength="6" autocomplete="new-password" placeholder="Re-enter your password" />
+            <button type="button" class="password-toggle" data-password-toggle="authConfirm" aria-label="Show password" title="Show password">
+              <svg class="icon-eye" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5c-5 0-9.3 3.1-11 7 1.7 3.9 6 7 11 7s9.3-3.1 11-7c-1.7-3.9-6-7-11-7zm0 12a5 5 0 1 1 0-10 5 5 0 0 1 0 10zm0-8a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>
+              <svg class="icon-eye-off is-hidden" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.1 2.3 1.7 3.7l3.1 3.1C3 8.1 1.5 9.9.9 12c1.7 3.9 6 7 11.1 7 2.1 0 4.1-.5 5.8-1.3l3.2 3.2 1.4-1.4L3.1 2.3zM12 17c-3.9 0-7.2-2.2-8.8-5 .7-1.4 1.9-2.7 3.3-3.6l1.7 1.7A5 5 0 0 0 12 17zm0-10c3.9 0 7.2 2.2 8.8 5-.5 1-1.2 1.9-2.1 2.7l-1.5-1.5c.5-.7.8-1.4.8-2.2a5 5 0 0 0-5-5c-.8 0-1.5.3-2.2.8L9.3 5.8C10.1 5.3 11 5 12 5z"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <p id="authError" class="auth-error is-hidden" role="alert"></p>
+
+        <button id="authSubmit" class="btn btn--primary btn--block" type="submit">Sign in</button>
       </form>
+
+      <footer class="auth-footer">
+        <p id="authSwitchRow" class="auth-footer__row">
+          <span id="authSwitchPrompt">Don't have an account?</span>
+          <button id="createAccountBtn" class="auth-link" type="button">Create account</button>
+        </p>
+        <button id="resetLoginBtn" class="auth-link auth-link--muted" type="button">Reset login</button>
+        <p id="resetHint" class="reset-hint">Removes the existing account so you can set a new email and password.</p>
+      </footer>
     </div>
   </section>
 
@@ -65,6 +93,7 @@
     <section class="card form-card">
       <div class="card-head">
         <h2>Add / Update Application</h2>
+        <p>Log a new role or edit an existing one.</p>
       </div>
 
       <form id="applicationForm" class="app-form">
@@ -170,7 +199,7 @@
     <section class="card analytics-card">
       <div class="card-head">
         <h2>Analytics</h2>
-        <p>Quick view of funnel health and CV performance.</p>
+        <p>Funnel health and CV performance.</p>
       </div>
 
       <div class="kpi-grid" id="kpiGrid"></div>
@@ -255,6 +284,34 @@
   </section>
 
   </div>
+
+  <div id="modalRoot" class="modal is-hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal__backdrop" data-modal-dismiss></div>
+    <div class="modal__panel">
+      <h2 id="modalTitle" class="modal__title"></h2>
+      <p id="modalMessage" class="modal__message"></p>
+      <div id="modalFieldWrap" class="modal__field is-hidden">
+        <label id="modalInputLabel" for="modalInput">Password</label>
+        <div class="password-field">
+          <input id="modalInput" type="password" autocomplete="current-password" />
+          <button type="button" class="password-toggle" data-password-toggle="modalInput" aria-label="Show password" title="Show password">
+            <svg class="icon-eye" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5c-5 0-9.3 3.1-11 7 1.7 3.9 6 7 11 7s9.3-3.1 11-7c-1.7-3.9-6-7-11-7zm0 12a5 5 0 1 1 0-10 5 5 0 0 1 0 10zm0-8a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>
+            <svg class="icon-eye-off is-hidden" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.1 2.3 1.7 3.7l3.1 3.1C3 8.1 1.5 9.9.9 12c1.7 3.9 6 7 11.1 7 2.1 0 4.1-.5 5.8-1.3l3.2 3.2 1.4-1.4L3.1 2.3zM12 17c-3.9 0-7.2-2.2-8.8-5 .7-1.4 1.9-2.7 3.3-3.6l1.7 1.7A5 5 0 0 0 12 17zm0-10c3.9 0 7.2 2.2 8.8 5-.5 1-1.2 1.9-2.1 2.7l-1.5-1.5c.5-.7.8-1.4.8-2.2a5 5 0 0 0-5-5c-.8 0-1.5.3-2.2.8L9.3 5.8C10.1 5.3 11 5 12 5z"/></svg>
+          </button>
+        </div>
+      </div>
+      <label id="modalCheckWrap" class="modal__check is-hidden">
+        <input id="modalCheck" type="checkbox" />
+        <span id="modalCheckLabel"></span>
+      </label>
+      <div class="modal__actions">
+        <button id="modalCancel" class="btn btn--ghost" type="button">Cancel</button>
+        <button id="modalConfirm" class="btn btn--primary" type="button">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastRoot" class="toast-root" aria-live="polite"></div>
 
   <script src="app.js"></script>
 </body>

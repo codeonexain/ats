@@ -2,3 +2,4 @@ node_modules/
 backend/data/*.db
 backend/data/*.db-shm
 backend/data/*.db-wal
+.env
